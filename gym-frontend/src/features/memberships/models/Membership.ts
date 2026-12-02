@@ -8,9 +8,27 @@ export type Membership = {
   startDate: string;
   endDate: string;
   status: MembershipStatus;
+  lastExpirationNoticeSentAt?: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+};
+
+export type SendExpirationNoticeResponse = {
+  membershipId: number;
+  memberName: string;
+  email: string;
+  sentAt: string;
+  simulated: boolean;
+};
+
+export type BatchExpirationNoticeResponse = {
+  totalFound: number;
+  sent: number;
+  skipped: number;
+  ineligible: number;
+  errors: string[];
+  simulated: boolean;
 };
 
 export const MEMBERSHIP_STATUS = [

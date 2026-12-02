@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { memberService } from '@/features/members/api/memberService';
 import type { ExtendedMember } from '@/features/members/models/ExtendedMember';
@@ -18,34 +18,51 @@ export function useMembers() {
   });
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    const loadMembers = async () => {
-      try {
-        setLoading(true);
-        const data = await memberService.getAllMembersWithMembership();
-        const extendedMembers: ExtendedMember[] = (
-          data as MemberWithMembership[]
-        ).map((member) => ({
-          ...member,
-          plan: member.membership?.membershipPlan?.name || 'Plan no disponible',
-          nextExpiration: member.membership?.endDate || member.createdAt,
-          membershipStatus:
-            (member.membership?.status as ExtendedMember['membershipStatus']) ||
-            member.status,
-        }));
+  const fetchExtendedMembers = useCallback(async () => {
+    const data = await memberService.getAllMembersWithMembership();
+    return (data as MemberWithMembership[]).map((member) => ({
+      ...member,
+      plan: member.membership?.membershipPlan?.name || 'Plan no disponible',
+      nextExpiration: member.membership?.endDate || member.createdAt,
+      membershipId: member.membership?.id,
+      membershipStatus:
+        (member.membership?.status as ExtendedMember['membershipStatus']) ||
+        member.status,
+      lastExpirationNoticeSentAt:
+        member.membership?.lastExpirationNoticeSentAt ?? null,
+    }));
+  }, []);
 
-        setMembers(extendedMembers);
-      } catch (err) {
+  useEffect(() => {
+    let active = true;
+    fetchExtendedMembers()
+      .then((extendedMembers) => {
+        if (active) setMembers(extendedMembers);
+      })
+      .catch((err) => {
         const errorMessage =
           err instanceof Error ? err.message : 'Error desconocido';
         toast.error(errorMessage);
-      } finally {
-        setLoading(false);
-      }
-    };
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-    loadMembers();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [fetchExtendedMembers]);
+
+  const refreshMembers = useCallback(async () => {
+    try {
+      const extendedMembers = await fetchExtendedMembers();
+      setMembers(extendedMembers);
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : 'Error desconocido';
+      toast.error(errorMessage);
+    }
+  }, [fetchExtendedMembers]);
 
   // Abre el modal guardando el socio seleccionado
   const handleDelete = (id: number) => {
@@ -92,5 +109,6 @@ export function useMembers() {
     setDeleteConfirm,
     confirmDelete,
     isDeleting,
+    refreshMembers,
   };
 }

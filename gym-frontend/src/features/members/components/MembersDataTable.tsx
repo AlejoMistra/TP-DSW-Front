@@ -60,6 +60,12 @@ import { useIsMobile } from "@/shared/hooks/use-mobile"
 
 import type { ExtendedMember } from "../models/ExtendedMember"
 import { useNavigate } from 'react-router-dom'
+import {
+  SendNoticeDialog,
+  type SendNoticeTarget,
+} from "@/features/memberships/components/SendNoticeDialog"
+import { BatchNoticeDialog } from "@/features/memberships/components/BatchNoticeDialog"
+import { getExpirationNoticeEligibility } from "@/features/memberships/utils/expirationNotice"
 
 type MembersDataTableProps = {
   initialData: ExtendedMember[]
@@ -68,6 +74,7 @@ type MembersDataTableProps = {
   onEdit?: (id: number) => void
   onDelete?: (id: number) => void
   onNew?: () => void
+  onNoticeSent?: () => Promise<void> | void
   activeCount?: number
   inactiveCount?: number
   totalCount?: number
@@ -115,6 +122,7 @@ export default function MembersDataTable({
   onEdit,
   onDelete,
   onNew,
+  onNoticeSent,
   activeCount,
   inactiveCount,
   totalCount,
@@ -132,6 +140,10 @@ export default function MembersDataTable({
     React.useState<VisibilityState>({})
   const [rowSelection, setRowSelection] = React.useState({})
   const [data, setData] = React.useState(initialData)
+  const [noticeTarget, setNoticeTarget] = React.useState<SendNoticeTarget | null>(null)
+  const [noticeDialogOpen, setNoticeDialogOpen] = React.useState(false)
+  const [batchDialogOpen, setBatchDialogOpen] = React.useState(false)
+  const [batchMode, setBatchMode] = React.useState<'expiring' | 'selected'>('expiring')
 
   React.useEffect(() => {
     setData(initialData)
@@ -308,19 +320,52 @@ export default function MembersDataTable({
           Acciones
         </span>
       ),
-      cell: ({ row }) => (
-        <div className="flex justify-center gap-1">
-          <Button variant="ghost" size="icon-sm" className="cursor-pointer" title="Ver detalles" onClick={() => navigate(`/administrativo/socios/${row.original.id}`)}>
-            <Eye aria-hidden="true" />
-          </Button>
-          <Button variant="ghost" size="icon-sm" className="cursor-pointer" title="Editar" onClick={() => onEdit?.(row.original.id)}>
-            <RiPencilLine aria-hidden="true" />
-          </Button>
-          <Button variant="destructive" size="icon-sm" className="cursor-pointer" title="Eliminar" onClick={() => onDelete?.(row.original.id)}>
-            <RiDeleteBinLine aria-hidden="true" />
-          </Button>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const member = row.original
+        const eligibility = getExpirationNoticeEligibility({
+          membershipId: member.membershipId,
+          membershipStatus: member.membershipStatus,
+          memberStatus: member.status,
+          lastExpirationNoticeSentAt: member.lastExpirationNoticeSentAt,
+        })
+
+        return (
+          <div className="flex justify-center gap-1">
+            <Button variant="ghost" size="icon-sm" className="cursor-pointer" title="Ver detalles" onClick={() => navigate(`/administrativo/socios/${member.id}`)}>
+              <Eye aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="cursor-pointer"
+              disabled={!eligibility.allowed}
+              title={eligibility.allowed ? "Enviar recordatorio" : eligibility.reason}
+              onClick={() => {
+                if (!member.membershipId) return
+                setNoticeTarget({
+                  membershipId: member.membershipId,
+                  memberName: `${member.name} ${member.surname}`,
+                  email: member.email,
+                  planName: member.plan,
+                  endDate: member.nextExpiration,
+                  membershipStatus: member.membershipStatus,
+                  memberStatus: member.status,
+                  lastExpirationNoticeSentAt: member.lastExpirationNoticeSentAt,
+                })
+                setNoticeDialogOpen(true)
+              }}
+            >
+              <Mail aria-hidden="true" />
+            </Button>
+            <Button variant="ghost" size="icon-sm" className="cursor-pointer" title="Editar" onClick={() => onEdit?.(member.id)}>
+              <RiPencilLine aria-hidden="true" />
+            </Button>
+            <Button variant="destructive" size="icon-sm" className="cursor-pointer" title="Eliminar" onClick={() => onDelete?.(member.id)}>
+              <RiDeleteBinLine aria-hidden="true" />
+            </Button>
+          </div>
+        )
+      },
     },
   ]
 
@@ -467,6 +512,20 @@ export default function MembersDataTable({
               </DropdownMenuContent>
             </DropdownMenu>
 
+            {/* Botón Notificar próximos a vencer */}
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 shrink-0"
+              onClick={() => {
+                setBatchMode('expiring')
+                setBatchDialogOpen(true)
+              }}
+            >
+              <Mail className="size-3.5" aria-hidden="true" />
+              Notificar próximos a vencer
+            </Button>
+
             {/* Botón Nuevo Socio */}
             {onNew && (
               <Button
@@ -500,11 +559,10 @@ export default function MembersDataTable({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() =>
-                  toast("Enviando mail (Aún no implementado)", {
-                    description: `Enviando mails a ${selectedCount} socios.`,
-                  })
-                }
+                onClick={() => {
+                  setBatchMode('selected')
+                  setBatchDialogOpen(true)
+                }}
               >
                 <Mail className="size-3.5" aria-hidden="true" />
                 Enviar Mail
@@ -620,6 +678,24 @@ export default function MembersDataTable({
           </div>
         </div>
       </div>
+
+      <SendNoticeDialog
+        open={noticeDialogOpen}
+        onOpenChange={setNoticeDialogOpen}
+        target={noticeTarget}
+        onSent={onNoticeSent}
+      />
+
+      <BatchNoticeDialog
+        open={batchDialogOpen}
+        onOpenChange={setBatchDialogOpen}
+        mode={batchMode}
+        selectedMembers={table.getFilteredSelectedRowModel().rows.map((r) => r.original)}
+        onCompleted={async () => {
+          table.resetRowSelection()
+          await onNoticeSent?.()
+        }}
+      />
     </section>
   )
 }

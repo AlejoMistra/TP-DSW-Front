@@ -6,6 +6,7 @@ export type MembershipInfo = {
   status: string;
   membershipPlan: MembershipPlan;
   endDate: string;
+  lastExpirationNoticeSentAt?: string | null;
 } | null;
 
 export type MemberWithMembership = Member & {

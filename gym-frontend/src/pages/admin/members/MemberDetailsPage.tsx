@@ -57,6 +57,7 @@ export default function MemberDetailsPage() {
       <section className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(250px,1fr)] lg:items-start">
         <MemberPersonalDetails member={member} />
         <CurrentMembershipInfo
+          member={member}
           membership={membership}
           plan={plan}
           onPaymentRegistered={refreshMembership}

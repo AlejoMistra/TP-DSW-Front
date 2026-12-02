@@ -1,5 +1,10 @@
 import { apiClient } from '@/shared/api/apiClient';
-import { type Membership, type MembershipStatus } from '../models/Membership';
+import {
+  type BatchExpirationNoticeResponse,
+  type Membership,
+  type MembershipStatus,
+  type SendExpirationNoticeResponse,
+} from '../models/Membership';
 
 export const membershipService = {
   async getMyMembership(): Promise<Membership> {
@@ -32,6 +37,24 @@ export const membershipService = {
     },
   ): Promise<Membership> {
     const response = await apiClient.patch<Membership>(`/api/memberships/${membershipId}`, data);
+    return response.data;
+  },
+
+  async sendExpirationNotice(membershipId: number): Promise<SendExpirationNoticeResponse> {
+    const response = await apiClient.post<SendExpirationNoticeResponse>(
+      `/api/memberships/${membershipId}/send-expiration-notice`,
+    );
+    return response.data;
+  },
+
+  async sendBatchExpirationNotices(payload?: {
+    daysAhead?: number;
+    memberIds?: number[];
+  }): Promise<BatchExpirationNoticeResponse> {
+    const response = await apiClient.post<BatchExpirationNoticeResponse>(
+      '/api/memberships/send-batch-expiration-notices',
+      payload ?? {},
+    );
     return response.data;
   },
 };
