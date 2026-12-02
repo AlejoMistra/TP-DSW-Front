@@ -513,18 +513,24 @@ export default function MembersDataTable({
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Botón Notificar próximos a vencer */}
+            {/* Botón Notificar a todos los próximos a vencer */}
             <Button
               variant="outline"
               size="sm"
               className="h-8 shrink-0"
+              disabled={selectedCount > 0}
+              title={
+                selectedCount > 0
+                  ? 'Usá "Enviar Mail" en la barra de selección para notificar a los socios seleccionados'
+                  : 'Notificar a todos los socios activos que vencen en los próximos 5 días'
+              }
               onClick={() => {
                 setBatchMode('expiring')
                 setBatchDialogOpen(true)
               }}
             >
               <Mail className="size-3.5" aria-hidden="true" />
-              Notificar próximos a vencer
+              Notificar a todos (próx. 5 días)
             </Button>
 
             {/* Botón Nuevo Socio */}
