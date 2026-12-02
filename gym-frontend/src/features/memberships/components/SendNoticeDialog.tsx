@@ -46,10 +46,11 @@ export function SendNoticeDialog({
 
   if (!target) return null
 
-  const eligibility = getExpirationNoticeEligibility({
+    const eligibility = getExpirationNoticeEligibility({
     membershipId: target.membershipId,
     membershipStatus: target.membershipStatus,
     memberStatus: target.memberStatus,
+    endDate: target.endDate,
     lastExpirationNoticeSentAt: target.lastExpirationNoticeSentAt,
   })
   const isExpired = isMembershipExpiredDate(target.endDate, target.membershipStatus)
@@ -60,13 +61,13 @@ export function SendNoticeDialog({
     try {
       setIsSubmitting(true)
       const response = await membershipService.sendExpirationNotice(target.membershipId)
-      await onSent?.()
       onOpenChange(false)
       toast.success(
         response.simulated
           ? `Recordatorio enviado a ${response.email} (simulado en consola del servidor)`
           : `Recordatorio enviado a ${response.email}`,
       )
+      void onSent?.()
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : 'Error al enviar el recordatorio',

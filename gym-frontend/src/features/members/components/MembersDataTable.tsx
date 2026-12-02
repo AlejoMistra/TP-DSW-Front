@@ -326,6 +326,7 @@ export default function MembersDataTable({
           membershipId: member.membershipId,
           membershipStatus: member.membershipStatus,
           memberStatus: member.status,
+          endDate: member.nextExpiration,
           lastExpirationNoticeSentAt: member.lastExpirationNoticeSentAt,
         })
 

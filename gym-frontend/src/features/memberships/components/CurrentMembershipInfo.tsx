@@ -35,6 +35,7 @@ export function MemberCurrentMembership({
     membershipId: membership.id,
     membershipStatus: membership.status,
     memberStatus: member.status,
+    endDate: membership.endDate,
     lastExpirationNoticeSentAt: membership.lastExpirationNoticeSentAt,
   })
 

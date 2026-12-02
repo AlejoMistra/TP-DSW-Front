@@ -1,6 +1,7 @@
 import { formatDate } from '@/shared/utils/formatDate';
 
 export const EXPIRATION_NOTICE_COOLDOWN_MS = 48 * 60 * 60 * 1000;
+export const EXPIRATION_NOTICE_MAX_DAYS = 5;
 
 export function isNoticeInCooldown(lastSentAt?: string | null): boolean {
   if (!lastSentAt) return false;
@@ -23,10 +24,29 @@ export function isMembershipExpiredDate(
   return parsed < startOfToday;
 }
 
+export function isWithinExpirationNoticeWindow(
+  endDate?: string | null,
+  status?: string,
+  daysAhead = EXPIRATION_NOTICE_MAX_DAYS,
+): boolean {
+  if (status === 'EXPIRED') return true;
+  if (!endDate) return false;
+  const parsed = new Date(endDate);
+  if (Number.isNaN(parsed.getTime())) return false;
+
+  const endOfWindow = new Date();
+  endOfWindow.setHours(0, 0, 0, 0);
+  endOfWindow.setDate(endOfWindow.getDate() + daysAhead);
+  endOfWindow.setHours(23, 59, 59, 999);
+
+  return parsed <= endOfWindow;
+}
+
 export function getExpirationNoticeEligibility(params: {
   membershipId?: number;
   membershipStatus?: string;
   memberStatus?: string;
+  endDate?: string | null;
   lastExpirationNoticeSentAt?: string | null;
 }): { allowed: boolean; reason?: string } {
   if (!params.membershipId) {
@@ -50,6 +70,13 @@ export function getExpirationNoticeEligibility(params: {
     return {
       allowed: false,
       reason: 'No se puede notificar a una membresía cancelada',
+    };
+  }
+
+  if (!isWithinExpirationNoticeWindow(params.endDate, params.membershipStatus)) {
+    return {
+      allowed: false,
+      reason: `Solo disponible cuando la membresía vence en los próximos ${EXPIRATION_NOTICE_MAX_DAYS} días o está vencida`,
     };
   }
 

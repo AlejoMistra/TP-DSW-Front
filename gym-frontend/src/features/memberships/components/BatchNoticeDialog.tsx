@@ -107,8 +107,8 @@ export function BatchNoticeDialog({
                 </p>
               ) : (
                 <p>
-                  Se enviará un correo a los socios seleccionados con membresía activa o vencida.
-                  Los socios inactivos, cancelados o ya notificados en las últimas 48 horas serán omitidos.
+                  Se enviará un correo a los socios seleccionados cuya membresía venza en los próximos {DEFAULT_DAYS_AHEAD} días o ya esté vencida.
+                  Los socios inactivos, cancelados, con vencimiento lejano o ya notificados en las últimas 48 horas serán omitidos.
                 </p>
               )}
             </div>
