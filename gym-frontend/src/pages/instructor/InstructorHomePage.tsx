@@ -76,15 +76,6 @@ export default function InstructorHomePage() {
         </div>
       </div>
 
-      {/* Grid Principal: Clases a dictar y Resumen de Rutinas */}
-      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2 items-start">
-        {/* Widget de Clases a Dictar */}
-        <InstructorClassesCard />
-
-        {/* Tarjeta de Resumen de Rutinas y Ejercicios */}
-        <InstructorRoutinesSummaryCard />
-      </div>
-
       {/* Accesos Rápidos */}
       <div className="space-y-3">
         <h2 className="text-base sm:text-lg tracking-tight text-foreground font-medium">
@@ -103,6 +94,16 @@ export default function InstructorHomePage() {
           ))}
         </div>
       </div>
+
+      {/* Grid Principal: Clases a dictar y Resumen de Rutinas */}
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2 items-start">
+        {/* Widget de Clases a Dictar */}
+        <InstructorClassesCard />
+
+        {/* Tarjeta de Resumen de Rutinas y Ejercicios */}
+        <InstructorRoutinesSummaryCard />
+      </div>
+
     </div>
   );
 }

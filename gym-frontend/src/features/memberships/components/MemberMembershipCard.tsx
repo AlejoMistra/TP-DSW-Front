@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { CalendarDays } from 'lucide-react'
 
 import { Badge } from '@/shared/components/ui/badge'
@@ -15,7 +16,10 @@ import {
   type Membership,
 } from '@/features/memberships/models/Membership'
 import type { MembershipPlan } from '@/features/membershipPlans/models/MembershipPlan'
+import { RenewMembershipDialog } from '@/features/payments/components/RenewMembershipDialog'
 import { formatDate } from '@/shared/utils/formatDate'
+
+const RENEWAL_WINDOW_DAYS = 7
 
 type MemberMembershipCardProps = {
   membership: Membership
@@ -41,6 +45,8 @@ export default function MemberMembershipCard({
   plan,
   className,
 }: MemberMembershipCardProps) {
+  const [renewDialogOpen, setRenewDialogOpen] = useState(false)
+
   const membershipStatus = MEMBERSHIP_STATUS.find(
     (status) => status.id === membership.status,
   )
@@ -48,6 +54,7 @@ export default function MemberMembershipCard({
   const membershipLabel = membershipStatus?.label || 'Activo'
   const isExpired = membership.status === 'EXPIRED' || membership.status === 'CANCELLED'
   const remainingDays = getRemainingDays(membership.endDate)
+  const canRenew = isExpired || remainingDays <= RENEWAL_WINDOW_DAYS
 
   const totalPeriodDays = plan.durationDays > 0 ? plan.durationDays : 30
 
@@ -118,18 +125,36 @@ export default function MemberMembershipCard({
           />
         </div>
 
-        {/* CTA Button: disabled as requested */}
-        <div className="pt-2">
+        {/* CTA Button: enabled when expired or within 7 days of expiration */}
+        <div className="pt-2 space-y-1.5">
           <Button
             type="button"
-            disabled
-            className="w-full h-12 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 font-black text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-sm opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
-            title="Próximamente disponible"
+            disabled={!canRenew}
+            onClick={() => setRenewDialogOpen(true)}
+            className="w-full h-12 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 font-black text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+            title={
+              canRenew
+                ? 'Renovar tu membresía con Mercado Pago'
+                : `Disponible cuando falten ${RENEWAL_WINDOW_DAYS} días o menos para el vencimiento`
+            }
           >
             Renovar Membresía
           </Button>
+          {!canRenew && (
+            <p className="text-center text-xs text-muted-foreground">
+              Disponible cuando falten {RENEWAL_WINDOW_DAYS} días o menos para el
+              vencimiento.
+            </p>
+          )}
         </div>
       </CardContent>
+
+      <RenewMembershipDialog
+        open={renewDialogOpen}
+        onOpenChange={setRenewDialogOpen}
+        membership={membership}
+        plan={plan}
+      />
     </Card>
   )
 }

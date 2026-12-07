@@ -4,6 +4,7 @@ import {
   Receipt,
 } from 'lucide-react'
 
+import { Badge } from '@/shared/components/ui/badge'
 import {
   Card,
   CardContent,
@@ -11,7 +12,7 @@ import {
   CardTitle,
 } from '@/shared/components/ui/card'
 
-import type { Payment } from '@/features/payments/models/Payment'
+import type { Payment, PaymentStatus } from '@/features/payments/models/Payment'
 import { formatDate } from '@/shared/utils/formatDate'
 
 type MemberPaymentCardProps = {
@@ -23,7 +24,18 @@ const paymentMethodLabels: Record<string, string> = {
   DEBIT_CARD: 'Tarjeta de débito',
   TRANSFER: 'Transferencia',
   CASH: 'Efectivo',
+  MERCADO_PAGO: 'Mercado Pago',
   OTHER: 'Otro',
+}
+
+const paymentStatusConfig: Record<
+  PaymentStatus,
+  { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }
+> = {
+  APPROVED: { label: 'Aprobado', variant: 'default' },
+  PENDING: { label: 'Pendiente', variant: 'secondary' },
+  REJECTED: { label: 'Rechazado', variant: 'destructive' },
+  CANCELLED: { label: 'Cancelado', variant: 'outline' },
 }
 
 function formatPrice(amount: number | string) {
@@ -41,6 +53,8 @@ function getPaymentMethodLabel(method: string) {
 export default function MemberPaymentCard({
   payment,
 }: MemberPaymentCardProps) {
+  const statusInfo = payment.status ? paymentStatusConfig[payment.status] : null
+
   return (
     <Card className="border-border/70 bg-card/80 shadow-sm transition-all hover:border-primary/50 hover:shadow-md">
       <CardHeader className="flex flex-row items-start justify-between gap-4">
@@ -50,9 +64,16 @@ export default function MemberPaymentCard({
           </div>
 
           <div>
-            <CardTitle className="text-lg font-bold">
-              Pago realizado
-            </CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="text-lg font-bold">
+                Pago realizado
+              </CardTitle>
+              {statusInfo && (
+                <Badge variant={statusInfo.variant} className="text-xs">
+                  {statusInfo.label}
+                </Badge>
+              )}
+            </div>
 
             <p className="text-sm text-muted-foreground">
               {formatDate(payment.paymentDate)}
