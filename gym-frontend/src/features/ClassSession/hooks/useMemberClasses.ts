@@ -28,7 +28,11 @@ export interface MembershipAlertInfo {
   };
 }
 
-function generateNextDays(count: number = 7): ClassDateOption[] {
+export const MEMBER_CLASS_MAX_DAYS_AHEAD = 30;
+
+export function generateNextDays(
+  count: number = MEMBER_CLASS_MAX_DAYS_AHEAD + 1,
+): ClassDateOption[] {
   const days = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
   const months = [
     'Ene',
@@ -127,7 +131,10 @@ function normalizeDateStr(rawDate: string | Date | undefined | null): string {
 }
 
 export function useMemberClasses() {
-  const dates = useMemo(() => generateNextDays(7), []);
+  const dates = useMemo(
+    () => generateNextDays(MEMBER_CLASS_MAX_DAYS_AHEAD + 1),
+    [],
+  );
   const [selectedDate, setSelectedDate] = useState<string>(
     dates[0]?.fullDate || '',
   );
