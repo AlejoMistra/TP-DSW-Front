@@ -1,13 +1,18 @@
+import { useState } from 'react';
 import { AlertTriangle, RotateCw, CheckCircle2 } from 'lucide-react';
 import { SectionCard } from '@/shared/components/SectionCard';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Button } from '@/shared/components/ui/button';
 import { ExpiredMembershipItem } from '@/features/memberships/components/ExpiredMembershipItem';
+import { PaymentRegistrationDialog } from '@/features/payments/components/PaymentForm';
+import type { ExpiredMembershipItemData } from '../models/adminDashboard';
 import { useExpiringMemberships } from '../hooks/useExpiringMemberships';
 
 export function ExpiredMembershipsPanel() {
   const { items, loading, error, refetch } =
     useExpiringMemberships();
+  const [selectedItem, setSelectedItem] =
+    useState<ExpiredMembershipItemData | null>(null);
 
   return (
     <SectionCard
@@ -79,11 +84,35 @@ export function ExpiredMembershipsPanel() {
         !loading && !error && items.length > 0 && (
           <div className="space-y-2.5">
             {items.map((item) => (
-              <ExpiredMembershipItem key={item.id} item={item} />
+              <ExpiredMembershipItem
+                key={item.id}
+                item={item}
+                isChargeDisabled={!item.membershipId || !item.planDurationDays}
+                onChargeClick={setSelectedItem}
+              />
             ))}
           </div>
         )
       }
+
+      {selectedItem?.membershipId && selectedItem.planDurationDays && (
+        <PaymentRegistrationDialog
+          open={Boolean(selectedItem)}
+          onOpenChange={(open) => {
+            if (!open) setSelectedItem(null);
+          }}
+          membershipId={selectedItem.membershipId}
+          plan={{
+            price: selectedItem.debtAmountArs,
+            durationDays: selectedItem.planDurationDays,
+          }}
+          description={`Socio: ${selectedItem.memberName} — Plan ${selectedItem.planName || 'Membresía'}. El monto y el período corresponden al plan actual de la membresía.`}
+          onPaymentRegistered={async () => {
+            await refetch();
+            setSelectedItem(null);
+          }}
+        />
+      )}
     </SectionCard >
   );
 }

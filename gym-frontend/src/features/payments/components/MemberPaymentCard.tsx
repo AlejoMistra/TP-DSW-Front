@@ -17,6 +17,7 @@ import { formatDate } from '@/shared/utils/formatDate'
 
 type MemberPaymentCardProps = {
   payment: Payment
+  compact?: boolean
 }
 
 const paymentMethodLabels: Record<string, string> = {
@@ -52,8 +53,54 @@ function getPaymentMethodLabel(method: string) {
 
 export default function MemberPaymentCard({
   payment,
+  compact = false,
 }: MemberPaymentCardProps) {
   const statusInfo = payment.status ? paymentStatusConfig[payment.status] : null
+
+  if (compact) {
+    return (
+      <div className="grid grid-cols-1 gap-3 rounded-xl border border-border/70 bg-card/80 px-4 py-3 transition-colors sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] sm:items-center">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <Receipt className="size-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="truncate text-sm font-semibold">
+                Pago realizado
+              </p>
+              {statusInfo && (
+                <Badge variant={statusInfo.variant} className="px-1.5 py-0 text-[11px]">
+                  {statusInfo.label}
+                </Badge>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {formatDate(payment.paymentDate)}
+            </p>
+          </div>
+        </div>
+
+        <div className="min-w-0">
+          <p className="text-[11px] text-muted-foreground">Método de pago</p>
+          <p className="truncate text-xs font-medium">
+            {getPaymentMethodLabel(payment.method)}
+          </p>
+        </div>
+
+        <div className="min-w-0">
+          <p className="text-[11px] text-muted-foreground">Período cubierto</p>
+          <p className="whitespace-nowrap text-xs font-medium">
+            {formatDate(payment.periodStart)} - {formatDate(payment.periodEnd)}
+          </p>
+        </div>
+
+        <p className="whitespace-nowrap text-sm font-bold tabular-nums text-primary sm:text-right">
+          {formatPrice(payment.amount)}
+        </p>
+      </div>
+    )
+  }
 
   return (
     <Card className="border-border/70 bg-card/80 shadow-sm transition-all hover:border-primary/50 hover:shadow-md">

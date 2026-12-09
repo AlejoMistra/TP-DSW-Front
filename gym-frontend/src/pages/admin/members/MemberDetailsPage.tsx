@@ -2,12 +2,24 @@ import BreadCrumb from '@/shared/components/BreadCrumb'
 import MemberDetailsHeader from '@/features/members/components/MemberDetailsHeader'
 import MemberPersonalDetails from '@/features/members/components/MemberPersonalDetails'
 import CurrentMembershipInfo from '@/features/memberships/components/CurrentMembershipInfo'
+import MemberPaymentHistoryCard from '@/features/payments/components/MemberPaymentHistoryCard'
 import { useMemberDetails } from '@/features/members/hooks/useMemberDetails'
+import { useMembershipPayments } from '@/features/payments/hooks/useMembershipPayments'
 import { usePageTitle } from '@/shared/context/PageHeaderContext'
 
 export default function MemberDetailsPage() {
   const { member, membership, plan, loading, refreshMembership } = useMemberDetails()
+  const {
+    payments,
+    loading: paymentsLoading,
+    error: paymentsError,
+    refetch: refetchPayments,
+  } = useMembershipPayments(membership?.id)
   usePageTitle("Detalle de Socio")
+
+  const handlePaymentRegistered = async () => {
+    await Promise.all([refreshMembership(), refetchPayments()])
+  }
 
   if (loading) {
     return (
@@ -55,11 +67,18 @@ export default function MemberDetailsPage() {
       <MemberDetailsHeader member={member} />
 
       <section className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(250px,1fr)] lg:items-start">
-        <MemberPersonalDetails member={member} />
+        <div className="space-y-4">
+          <MemberPersonalDetails member={member} />
+          <MemberPaymentHistoryCard
+            payments={payments}
+            loading={paymentsLoading}
+            error={paymentsError}
+          />
+        </div>
         <CurrentMembershipInfo
           membership={membership}
           plan={plan}
-          onPaymentRegistered={refreshMembership}
+          onPaymentRegistered={handlePaymentRegistered}
         />
       </section>
     </div>

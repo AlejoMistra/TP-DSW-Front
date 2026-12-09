@@ -82,6 +82,9 @@ interface PaymentRegistrationDialogProps {
   membershipId: number
   plan: { price: number; durationDays: number }
   onPaymentRegistered: () => Promise<void>
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  description?: string
 }
 
 export function PaymentRegistrationDialog({
@@ -89,10 +92,27 @@ export function PaymentRegistrationDialog({
   membershipId,
   plan,
   onPaymentRegistered,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  description = 'El monto y el período corresponden al plan actual de la membresía.',
 }: PaymentRegistrationDialogProps) {
-  const [open, setOpen] = useState(false)
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const [method, setMethod] = useState<PaymentMethodId>('CASH')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const isControlled = controlledOpen !== undefined
+  const open = isControlled ? controlledOpen : uncontrolledOpen
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      setMethod('CASH')
+    }
+    if (isControlled) {
+      controlledOnOpenChange?.(nextOpen)
+    } else {
+      setUncontrolledOpen(nextOpen)
+    }
+  }
 
   // Dates are always calculated from today (API ignores old membership dates on renewal)
   const periodStart = new Date()
@@ -110,7 +130,7 @@ export function PaymentRegistrationDialog({
         periodEnd: periodEnd.toISOString(),
       })
       await onPaymentRegistered()
-      setOpen(false)
+      handleOpenChange(false)
       toast.success('Pago registrado correctamente')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Error al registrar pago')
@@ -120,15 +140,17 @@ export function PaymentRegistrationDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <Button type="button" className="w-full" onClick={() => setOpen(true)} disabled={!isEnabled}>
-        Registrar pago
-      </Button>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      {!isControlled && (
+        <Button type="button" className="w-full" onClick={() => handleOpenChange(true)} disabled={!isEnabled}>
+          Registrar pago
+        </Button>
+      )}
       <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Registrar pago</DialogTitle>
           <DialogDescription>
-            El monto y el período corresponden al plan actual de la membresía.
+            {description}
           </DialogDescription>
         </DialogHeader>
 
@@ -142,7 +164,7 @@ export function PaymentRegistrationDialog({
         />
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={isSubmitting}>
+          <Button type="button" variant="outline" onClick={() => handleOpenChange(false)} disabled={isSubmitting}>
             Cancelar
           </Button>
           <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>

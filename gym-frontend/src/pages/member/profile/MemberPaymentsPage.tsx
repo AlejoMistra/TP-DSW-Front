@@ -1,7 +1,5 @@
-import { Receipt } from 'lucide-react'
-
 import { usePageTitle } from '@/shared/context/PageHeaderContext'
-import MemberPaymentCard from '@/features/payments/components/MemberPaymentCard'
+import PaymentHistoryList from '@/features/payments/components/PaymentHistoryList'
 import { useMemberPayments } from '@/features/payments/hooks/useMemberPayments'
 import BackButton from '@/shared/components/BackButton.tsx'
 
@@ -14,26 +12,14 @@ export default function MemberPaymentsPage() {
     error,
   } = useMemberPayments()
 
-  if (loading) {
+  if (loading || error) {
     return (
       <div className="mx-auto w-full max-w-4xl">
-        <div className="rounded-2xl border border-border/70 bg-card/80 p-8 text-center">
-          <p className="text-muted-foreground">
-            Cargando historial de pagos...
-          </p>
-        </div>
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="mx-auto w-full max-w-4xl">
-        <div className="rounded-2xl border border-destructive/30 bg-card/80 p-8 text-center">
-          <p className="text-sm text-destructive">
-            {error}
-          </p>
-        </div>
+        <PaymentHistoryList
+          payments={payments}
+          loading={loading}
+          error={error}
+        />
       </div>
     )
   }
@@ -54,31 +40,11 @@ export default function MemberPaymentsPage() {
         </p>
       </div>
 
-      {payments.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-card/50 p-12 text-center">
-          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted/60 text-muted-foreground">
-            <Receipt className="size-7" />
-          </div>
-
-          <h2 className="text-lg font-bold">
-            Todavía no hay pagos registrados
-          </h2>
-
-          <p className="mt-1 max-w-md text-sm text-muted-foreground">
-            Cuando se registre un pago asociado a tu membresía,
-            aparecerá en esta sección.
-          </p>
-        </div>
-      ) : (
-        <div className="grid gap-4">
-          {payments.map((payment) => (
-            <MemberPaymentCard
-              key={payment.id}
-              payment={payment}
-            />
-          ))}
-        </div>
-      )}
+      <PaymentHistoryList
+        payments={payments}
+        loading={false}
+        error={null}
+      />
     </div>
   )
 }
