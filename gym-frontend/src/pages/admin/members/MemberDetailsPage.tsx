@@ -76,6 +76,7 @@ export default function MemberDetailsPage() {
           />
         </div>
         <CurrentMembershipInfo
+          member={member}
           membership={membership}
           plan={plan}
           onPaymentRegistered={handlePaymentRegistered}

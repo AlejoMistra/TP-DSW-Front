@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import {
   UserPlus,
   Banknote,
   CalendarPlus,
-  ShieldCheck,
+  Mail,
 } from 'lucide-react';
 import { QuickActionCard } from '@/shared/components/QuickActionCard';
+import { BatchNoticeDialog } from '@/features/memberships/components/BatchNoticeDialog';
 
 export interface QuickActionItemConfig {
   id: string;
@@ -31,11 +33,10 @@ const QUICK_ACTIONS_CONFIG: QuickActionItemConfig[] = [
     disabled: true,
   },
   {
-    id: 'validate-access',
+    id: 'send-reminders',
     title: 'Enviar recordatorios',
-    description: 'Mail a socios con membresía vencida',
-    icon: ShieldCheck,
-    disabled: true,
+    description: 'Mail a socios próximos a vencer (5 días)',
+    icon: Mail,
   },
   {
     id: 'schedule-session',
@@ -47,6 +48,8 @@ const QUICK_ACTIONS_CONFIG: QuickActionItemConfig[] = [
 ];
 
 export function QuickActionsSection() {
+  const [batchDialogOpen, setBatchDialogOpen] = useState(false);
+
   return (
     <section className="space-y-3.5">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -66,9 +69,20 @@ export function QuickActionsSection() {
             icon={action.icon}
             to={action.to}
             disabled={action.disabled}
+            onClick={
+              action.id === 'send-reminders'
+                ? () => setBatchDialogOpen(true)
+                : undefined
+            }
           />
         ))}
       </div>
+
+      <BatchNoticeDialog
+        open={batchDialogOpen}
+        onOpenChange={setBatchDialogOpen}
+        mode="expiring"
+      />
     </section>
   );
 }

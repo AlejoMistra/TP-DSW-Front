@@ -1,12 +1,19 @@
+import { useState } from 'react'
+import { Mail } from 'lucide-react'
 import { Badge } from '@/shared/components/ui/badge'
+import { Button } from '@/shared/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card'
 import { MEMBERSHIP_STATUS, type Membership } from '@/features/memberships/models/Membership'
 import type { MembershipPlan } from '@/features/membershipPlans/models/MembershipPlan'
+import type { Member } from '@/features/members/models/Member'
 import { PaymentRegistrationDialog } from '@/features/payments/components/PaymentForm'
 import { ManageMembershipDialog } from '@/features/memberships/components/ManageMembershipDialog'
+import { SendNoticeDialog } from '@/features/memberships/components/SendNoticeDialog'
+import { getExpirationNoticeEligibility } from '@/features/memberships/utils/expirationNotice'
 import { formatDate } from '@/shared/utils/formatDate'
 
 interface MemberCurrentMembershipProps {
+  member: Member
   membership: Membership
   plan: MembershipPlan | null
   onPaymentRegistered: () => Promise<void>
@@ -25,14 +32,25 @@ function isPastExpirationDate(endDate: string): boolean {
 }
 
 export function MemberCurrentMembership({
+  member,
   membership,
   plan,
   onPaymentRegistered,
 }: MemberCurrentMembershipProps) {
+  const [noticeDialogOpen, setNoticeDialogOpen] = useState(false)
+
   const membershipStatus = MEMBERSHIP_STATUS.find(status => status.id === membership.status)
   const membershipLabel = membershipStatus?.label || ''
   const membershipVariant = membershipStatus?.variant || 'default'
   const hasExpired = membership.status === 'EXPIRED' || isPastExpirationDate(membership.endDate)
+
+  const eligibility = getExpirationNoticeEligibility({
+    membershipId: membership.id,
+    membershipStatus: membership.status,
+    memberStatus: member.status,
+    endDate: membership.endDate,
+    lastExpirationNoticeSentAt: membership.lastExpirationNoticeSentAt,
+  })
 
   return (
     <Card>
@@ -69,10 +87,37 @@ export function MemberCurrentMembership({
                 {formatDate(membership.endDate)}
               </span>
             </div>
+            {membership.lastExpirationNoticeSentAt && (
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Último aviso</span>
+                <span className="font-semibold">
+                  {formatDate(membership.lastExpirationNoticeSentAt)}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
         <ManageMembershipDialog membership={membership} onUpdated={onPaymentRegistered} />
+
+        <div className="space-y-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            disabled={!eligibility.allowed}
+            title={eligibility.reason}
+            onClick={() => setNoticeDialogOpen(true)}
+          >
+            <Mail className="size-4" aria-hidden="true" />
+            Enviar recordatorio
+          </Button>
+          {!eligibility.allowed && eligibility.reason && (
+            <p className="text-xs text-muted-foreground">
+              {eligibility.reason}
+            </p>
+          )}
+        </div>
 
         {membership.status && plan && (
           <PaymentRegistrationDialog
@@ -82,6 +127,22 @@ export function MemberCurrentMembership({
             onPaymentRegistered={onPaymentRegistered}
           />
         )}
+
+        <SendNoticeDialog
+          open={noticeDialogOpen}
+          onOpenChange={setNoticeDialogOpen}
+          target={{
+            membershipId: membership.id,
+            memberName: `${member.name} ${member.surname}`,
+            email: member.email,
+            planName: plan?.name ?? 'Sin plan',
+            endDate: membership.endDate,
+            membershipStatus: membership.status,
+            memberStatus: member.status,
+            lastExpirationNoticeSentAt: membership.lastExpirationNoticeSentAt,
+          }}
+          onSent={onPaymentRegistered}
+        />
       </CardContent>
     </Card >
   )

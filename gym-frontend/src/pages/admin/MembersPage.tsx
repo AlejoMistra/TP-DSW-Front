@@ -18,6 +18,7 @@ export default function MembersPage() {
     setDeleteConfirm,
     confirmDelete,
     isDeleting,
+    refreshMembers,
   } = useMembers()
 
   if (loading) {
@@ -47,6 +48,7 @@ export default function MembersPage() {
           onNew={() => navigate('/administrativo/socios/nuevo')}
           onEdit={(id) => navigate(`/administrativo/socios/editar/${id}`)}
           onDelete={handleDelete}
+          onNoticeSent={refreshMembers}
         />
       </div>
 
