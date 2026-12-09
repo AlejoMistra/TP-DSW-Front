@@ -1,10 +1,12 @@
 export interface ExpiredMembershipItemData {
   id: number;
+  membershipId?: number;
   memberId: number;
   memberName: string;
   memberInitials: string;
   memberAvatarUrl?: string;
   planName?: string;
+  planDurationDays?: number;
   daysExpired: number; // 0 = "Vence hoy", >0 = "Vencido hace Xd"
   debtAmountArs: number;
   isCritical: boolean;

@@ -22,17 +22,51 @@ function getInitials(name = '', surname = ''): string {
   return (first + second).toUpperCase() || 'S';
 }
 
+async function fetchExpiredMembershipsList(): Promise<ExpiredMembershipItemData[]> {
+  const allMembers = await memberService.getAllMembersWithMembership();
+
+  const expiredMembers = allMembers.filter(
+    (member) =>
+      member.status === 'ACTIVE' &&
+      member.membership?.status === 'EXPIRED',
+  );
+
+  return expiredMembers.map((member) => {
+    const daysExpired = calculateDaysExpired(member.membership?.endDate);
+    return {
+      id: member.membership?.id ?? member.id,
+      membershipId: member.membership?.id,
+      memberId: member.id,
+      memberName: `${member.name} ${member.surname}`.trim(),
+      memberInitials: getInitials(member.name, member.surname),
+      planName: member.membership?.membershipPlan?.name || 'Membresía',
+      planDurationDays: member.membership?.membershipPlan?.durationDays,
+      daysExpired,
+      debtAmountArs: member.membership?.membershipPlan?.price || 0,
+      isCritical: daysExpired > 0,
+    };
+  });
+}
+
 export function useExpiringMemberships() {
   const [items, setItems] = useState<ExpiredMembershipItemData[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState<number>(0);
 
-  const refetch = useCallback(() => {
+  const refetch = useCallback(async () => {
     setLoading(true);
     setError(null);
-    setReloadKey((prev) => prev + 1);
+    try {
+      const mapped = await fetchExpiredMembershipsList();
+      setItems(mapped);
+      setTotalCount(mapped.length);
+      setError(null);
+    } catch {
+      setError('Error al obtener membresías vencidas.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -40,30 +74,10 @@ export function useExpiringMemberships() {
 
     const loadData = async () => {
       try {
-        const { items: members, total } =
-          await memberService.getMembersWithMembershipPaginated({
-            membershipStatus: 'EXPIRED',
-            limit: 20,
-          });
-
+        const mapped = await fetchExpiredMembershipsList();
         if (cancelled) return;
-
-        const mapped: ExpiredMembershipItemData[] = members.map((member) => {
-          const daysExpired = calculateDaysExpired(member.membership?.endDate);
-          return {
-            id: member.membership?.id ?? member.id,
-            memberId: member.id,
-            memberName: `${member.name} ${member.surname}`.trim(),
-            memberInitials: getInitials(member.name, member.surname),
-            planName: member.membership?.membershipPlan?.name || 'Membresía',
-            daysExpired,
-            debtAmountArs: member.membership?.membershipPlan?.price || 0,
-            isCritical: daysExpired > 0,
-          };
-        });
-
         setItems(mapped);
-        setTotalCount(total);
+        setTotalCount(mapped.length);
         setError(null);
       } catch {
         if (!cancelled) {
@@ -81,7 +95,7 @@ export function useExpiringMemberships() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, []);
 
   return {
     items,

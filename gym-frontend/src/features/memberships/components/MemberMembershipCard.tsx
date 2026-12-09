@@ -27,6 +27,18 @@ type MemberMembershipCardProps = {
   className?: string
 }
 
+function isPastExpirationDate(endDate: string): boolean {
+  const match = endDate.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  const parsed = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date(endDate)
+  if (Number.isNaN(parsed.getTime())) return false
+  parsed.setHours(0, 0, 0, 0)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return parsed.getTime() < today.getTime()
+}
+
 function getRemainingDays(endDate: string) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -53,6 +65,7 @@ export default function MemberMembershipCard({
 
   const membershipLabel = membershipStatus?.label || 'Activo'
   const isExpired = membership.status === 'EXPIRED' || membership.status === 'CANCELLED'
+  const hasExpiredDate = membership.status === 'EXPIRED' || isPastExpirationDate(membership.endDate)
   const remainingDays = getRemainingDays(membership.endDate)
   const canRenew = isExpired || remainingDays <= RENEWAL_WINDOW_DAYS
 
@@ -94,35 +107,15 @@ export default function MemberMembershipCard({
       </CardHeader>
 
       <CardContent className="space-y-4 p-4 pt-1 sm:p-5 sm:pt-2">
-        {/* Next expiration date */}
+        {/* Expiration date */}
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <CalendarDays className="size-4 shrink-0 text-muted-foreground/80" />
           <span>
-            Próximo vencimiento:{' '}
+            {hasExpiredDate ? 'Venció el ' : 'Próximo vencimiento: '}
             <strong className="font-bold text-foreground">
               {formatDate(membership.endDate)}
             </strong>
           </span>
-        </div>
-
-        {/* Progress bar and days remaining */}
-        <div className="space-y-1.5 pt-1">
-          <div className="flex items-center justify-between text-xs font-semibold">
-            <span className="text-muted-foreground">
-              {isExpired
-                ? 'Membresía vencida'
-                : remainingDays === 0
-                  ? 'Vence hoy'
-                  : remainingDays === 1
-                    ? 'Queda 1 día restante'
-                    : `Días restantes: ${remainingDays}`}
-            </span>
-          </div>
-
-          <Progress
-            value={progressPercentage}
-            className="h-2 w-full bg-muted/60"
-          />
         </div>
 
         {/* CTA Button: enabled when expired or within 7 days of expiration */}
@@ -134,15 +127,15 @@ export default function MemberMembershipCard({
             className="w-full h-12 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 font-black text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
             title={
               canRenew
-                ? 'Renovar tu membresía con Mercado Pago'
-                : `Disponible cuando falten ${RENEWAL_WINDOW_DAYS} días o menos para el vencimiento`
+                ? 'Renová tu membresía con Mercado Pago'
+                : `Podes renovar tu membresía cuando falten ${RENEWAL_WINDOW_DAYS} días o menos para el vencimiento`
             }
           >
             Renovar Membresía
           </Button>
           {!canRenew && (
             <p className="text-center text-xs text-muted-foreground">
-              Disponible cuando falten {RENEWAL_WINDOW_DAYS} días o menos para el
+              Podés renovar tu membresía cuando falten {RENEWAL_WINDOW_DAYS} días o menos para el
               vencimiento.
             </p>
           )}

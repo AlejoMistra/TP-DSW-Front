@@ -12,6 +12,18 @@ interface MemberCurrentMembershipProps {
   onPaymentRegistered: () => Promise<void>
 }
 
+function isPastExpirationDate(endDate: string): boolean {
+  const match = endDate.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  const parsed = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date(endDate)
+  if (Number.isNaN(parsed.getTime())) return false
+  parsed.setHours(0, 0, 0, 0)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return parsed.getTime() < today.getTime()
+}
+
 export function MemberCurrentMembership({
   membership,
   plan,
@@ -20,6 +32,7 @@ export function MemberCurrentMembership({
   const membershipStatus = MEMBERSHIP_STATUS.find(status => status.id === membership.status)
   const membershipLabel = membershipStatus?.label || ''
   const membershipVariant = membershipStatus?.variant || 'default'
+  const hasExpired = membership.status === 'EXPIRED' || isPastExpirationDate(membership.endDate)
 
   return (
     <Card>
@@ -49,7 +62,9 @@ export function MemberCurrentMembership({
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Próximo vencimiento</span>
+              <span className="text-muted-foreground">
+                {hasExpired ? 'Venció el' : 'Próximo vencimiento'}
+              </span>
               <span className="font-semibold">
                 {formatDate(membership.endDate)}
               </span>
