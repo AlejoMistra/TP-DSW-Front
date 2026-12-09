@@ -36,6 +36,7 @@ export function BatchNoticeDialog({
   const [result, setResult] = useState<BatchExpirationNoticeResponse | null>(null)
 
   const handleOpenChange = (nextOpen: boolean) => {
+    if (isSubmitting && !nextOpen) return
     if (!nextOpen) {
       setResult(null)
     }
