@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Dumbbell, ClipboardList, Layers } from 'lucide-react';
+import { Dumbbell, ClipboardList } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -157,9 +157,7 @@ export function InstructorRoutinesSummaryCard({
                     className="flex items-center justify-between gap-2.5 sm:gap-3 rounded-2xl border border-border/70 bg-card/80 p-2.5 sm:p-3 transition-colors hover:bg-muted/30"
                   >
                     <div className="min-w-0 flex items-center gap-2 sm:gap-2.5">
-                      <div className="size-7 sm:size-8 rounded-lg bg-muted/60 flex items-center justify-center shrink-0 text-muted-foreground">
-                        <Layers className="size-3.5 sm:size-4" />
-                      </div>
+
                       <div className="min-w-0">
                         <p className="font-semibold text-xs sm:text-sm text-foreground truncate">
                           {routine.name}

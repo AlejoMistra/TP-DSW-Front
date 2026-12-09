@@ -1,5 +1,6 @@
 import { apiClient } from '@/shared/api/apiClient';
 import type {
+  CheckoutOrderResponse,
   CreateMembershipPaymentInput,
   CreatePaymentInput,
   Payment,
@@ -13,6 +14,21 @@ export const paymentService = {
     );
     const data = response.data;
     return Array.isArray(data) ? data : (data as any)?.items || [];
+  },
+
+  async createCheckoutOrder(membershipPlanId: number): Promise<CheckoutOrderResponse> {
+    const response = await apiClient.post<CheckoutOrderResponse>(
+      '/api/payments/checkout-order',
+      { membershipPlanId },
+    );
+    return response.data;
+  },
+
+  async getMyPaymentStatus(paymentId: number): Promise<Payment> {
+    const response = await apiClient.get<Payment>(
+      `/api/payments/me/${paymentId}/status`,
+    );
+    return response.data;
   },
 
   async getAll(membershipId?: number): Promise<Payment[]> {

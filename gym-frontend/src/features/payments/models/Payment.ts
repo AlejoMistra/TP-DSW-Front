@@ -5,11 +5,22 @@ export type PaymentMethod =
   | 'DEBIT_CARD'
   | 'TRANSFER'
   | 'CASH'
+  | 'MERCADO_PAGO'
+
+export type PaymentStatus =
+  | 'PENDING'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'CANCELLED'
 
 export type Payment = {
   id: number
   amount: number | string
   method: PaymentMethod
+  status?: PaymentStatus
+  externalReference?: string | null
+  gatewayOrderId?: string | null
+  gatewayPaymentId?: string | null
   paymentDate: string
   periodStart: string
   periodEnd: string
@@ -17,6 +28,13 @@ export type Payment = {
   createdAt: string
   updatedAt: string
   deletedAt: string | null
+}
+
+export type CheckoutOrderResponse = {
+  checkoutUrl: string
+  orderId: string
+  externalReference: string
+  paymentId: number
 }
 
 export type CreatePaymentInput = {

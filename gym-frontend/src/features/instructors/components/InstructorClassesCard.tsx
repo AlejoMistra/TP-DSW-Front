@@ -111,13 +111,13 @@ export function InstructorClassesCard({
 
                   {/* Right: Time and Date badge */}
                   <div className="text-right shrink-0">
-                    <p className="font-extrabold text-sm sm:text-base md:text-lg text-primary leading-tight">
+                    <p className="font-extrabold text-sm sm:text-base md:text-lg leading-tight">
                       {cls.startTime}
                       {cls.endTime ? ` - ${cls.endTime}` : ''}
                     </p>
                     <p className="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-muted-foreground mt-0.5">
                       {cls.isToday ? (
-                        <span className="text-primary font-black">HOY</span>
+                        <span className="font-black">HOY</span>
                       ) : (
                         cls.formattedDate
                       )}

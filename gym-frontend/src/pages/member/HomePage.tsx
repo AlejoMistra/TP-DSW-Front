@@ -3,6 +3,7 @@ import {
   Calendar,
   CreditCard,
   Info,
+  Loader2,
   ShieldAlert,
 } from 'lucide-react'
 
@@ -11,6 +12,7 @@ import MemberMembershipCard from '@/features/memberships/components/MemberMember
 import MemberUpcomingBookingsCard from '@/features/ClassSession/components/MemberUpcomingBookingsCard'
 import { useMemberProfileData } from '@/features/members/hooks/useMemberProfileData'
 import { useMemberMembership } from '@/features/memberships/hooks/useMemberMembership'
+import { useCheckoutReturn } from '@/features/payments/hooks/useCheckoutReturn'
 import { Card } from '@/shared/components/ui/card'
 import { QuickActionCard } from '@/shared/components/QuickActionCard'
 
@@ -27,7 +29,12 @@ export default function HomePage() {
     plan,
     loading: membershipLoading,
     error: membershipError,
+    refetch: refetchMembership,
   } = useMemberMembership()
+
+  const { checkoutState } = useCheckoutReturn({
+    onApproved: refetchMembership,
+  })
 
   const loading = memberLoading || membershipLoading
 
@@ -86,6 +93,19 @@ export default function HomePage() {
           </h1>
         </div>
       </div>
+
+      {checkoutState === 'verifying' && (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-medium text-foreground"
+        >
+          <Loader2 className="size-4 shrink-0 animate-spin text-primary" />
+          <span>
+            Confirmando tu pago con Mercado Pago. Actualizaremos tu membresía en
+            unos segundos...
+          </span>
+        </div>
+      )}
 
       {/* Grid Principal: Membresía y Próximas Clases */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-start">

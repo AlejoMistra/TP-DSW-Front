@@ -4,6 +4,7 @@ import { Button } from '@/shared/components/ui/button'
 import {
   useMemberUpcomingBookings
 } from '../hooks/useMemberUpcomingBookings'
+import { Calendar } from 'lucide-react'
 
 interface MemberUpcomingBookingsCardProps {
   maxItems?: number
@@ -92,6 +93,7 @@ export default function MemberUpcomingBookingsCard({
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary transition-transform group-hover:scale-105">
                       {/* <Icon className="size-6" /> */}
+                      <Calendar className="size-6" />
                     </div>
 
                     <div className="min-w-0">
@@ -106,7 +108,7 @@ export default function MemberUpcomingBookingsCard({
 
                   {/* Right: Time */}
                   <div className="text-right shrink-0">
-                    <p className="font-extrabold text-base sm:text-lg text-primary leading-tight">
+                    <p className="font-extrabold text-base sm:text-lg leading-tight">
                       {startTimeFormatted}
                     </p>
                     <p className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground mt-0.5">

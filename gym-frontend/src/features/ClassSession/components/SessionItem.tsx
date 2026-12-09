@@ -54,7 +54,7 @@ export function SessionItem({
             occupancyStyles[session.occupancyStatus] || occupancyStyles.AVAILABLE
           )}
         >
-          {session.currentCapacity} / {session.maxCapacity} cupos
+          {session.currentCapacity} / {session.maxCapacity} inscriptos
         </Badge>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import { membershipService } from '@/features/memberships/api/membershipService';
@@ -11,6 +11,7 @@ export function useMemberMembership() {
   const [plan, setPlan] = useState<MembershipPlan | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,6 +53,10 @@ export function useMemberMembership() {
     return () => {
       cancelled = true;
     };
+  }, [reloadKey]);
+
+  const refetch = useCallback(() => {
+    setReloadKey((prev) => prev + 1);
   }, []);
 
   return {
@@ -59,5 +64,6 @@ export function useMemberMembership() {
     plan,
     loading,
     error,
+    refetch,
   };
 }
