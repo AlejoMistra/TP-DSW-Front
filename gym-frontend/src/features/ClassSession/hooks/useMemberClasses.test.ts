@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { getBookingEligibility } from './useMemberClasses';
+import {
+  getBookingEligibility,
+  generateNextDays,
+  MEMBER_CLASS_MAX_DAYS_AHEAD,
+} from './useMemberClasses';
 import type { Member } from '@/features/members/models/Member';
 import type { Membership } from '@/features/memberships/models/Membership';
 
@@ -122,5 +126,15 @@ describe('getBookingEligibility', () => {
     const result = getBookingEligibility(activeMember, futureMembership, tomorrow.toISOString().slice(0, 10));
     expect(result.canBook).toBe(false);
     expect(result.reason).toBe('Membresía aún no vigente');
+  });
+});
+
+describe('generateNextDays', () => {
+  it('genera por defecto 31 días consecutivos (hoy hasta +30 días)', () => {
+    const days = generateNextDays();
+    expect(days).toHaveLength(MEMBER_CLASS_MAX_DAYS_AHEAD + 1);
+    expect(days[0].isToday).toBe(true);
+    expect(days[1].isToday).toBe(false);
+    expect(days[days.length - 1].isToday).toBe(false);
   });
 });
