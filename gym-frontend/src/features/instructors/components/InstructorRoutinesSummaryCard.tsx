@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Dumbbell, ClipboardList, Layers } from 'lucide-react';
+import { Dumbbell, ClipboardList } from 'lucide-react';
 import {
   Card,
   CardContent,

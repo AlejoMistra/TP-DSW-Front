@@ -31,12 +31,12 @@ function getRemainingDays(endDate: string) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const expirationDate = new Date(endDate)
-  expirationDate.setHours(23, 59, 59, 999)
+  expirationDate.setHours(0, 0, 0, 0)
   const difference = expirationDate.getTime() - today.getTime()
 
   return Math.max(
     0,
-    Math.ceil(difference / (1000 * 60 * 60 * 24)),
+    Math.round(difference / (1000 * 60 * 60 * 24)),
   )
 }
 

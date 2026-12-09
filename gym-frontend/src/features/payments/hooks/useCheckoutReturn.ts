@@ -15,6 +15,16 @@ export type CheckoutReturnState =
 const POLL_INTERVAL_MS = 2500
 const MAX_POLL_ATTEMPTS = 8
 
+function getStoredPaymentId(): number | null {
+  const storedPaymentId = sessionStorage.getItem(PENDING_PAYMENT_STORAGE_KEY)
+  const parsedPaymentId = storedPaymentId ? Number(storedPaymentId) : null
+  return parsedPaymentId &&
+    Number.isInteger(parsedPaymentId) &&
+    parsedPaymentId > 0
+    ? parsedPaymentId
+    : null
+}
+
 interface UseCheckoutReturnOptions {
   onApproved: () => Promise<void> | void
 }
@@ -22,8 +32,12 @@ interface UseCheckoutReturnOptions {
 export function useCheckoutReturn({ onApproved }: UseCheckoutReturnOptions) {
   const [searchParams, setSearchParams] = useSearchParams()
   const paymentStatus = searchParams.get('payment_status')
+  const externalReference = searchParams.get('external_reference')?.trim() || null
   const [checkoutState, setCheckoutState] = useState<CheckoutReturnState>(() =>
-    paymentStatus === 'success' ? 'verifying' : 'idle',
+    (paymentStatus === 'success' || paymentStatus === 'pending') &&
+    (getStoredPaymentId() !== null || externalReference !== null)
+      ? 'verifying'
+      : 'idle',
   )
   const onApprovedRef = useRef(onApproved)
   const oneShotHandledRef = useRef<string | null>(null)
@@ -49,12 +63,7 @@ export function useCheckoutReturn({ onApproved }: UseCheckoutReturnOptions) {
       )
     }
 
-    const storedPaymentId = sessionStorage.getItem(PENDING_PAYMENT_STORAGE_KEY)
-    const parsedPaymentId = storedPaymentId ? Number(storedPaymentId) : null
-    const validPaymentId =
-      parsedPaymentId && Number.isInteger(parsedPaymentId) && parsedPaymentId > 0
-        ? parsedPaymentId
-        : null
+    const validPaymentId = getStoredPaymentId()
 
     if (paymentStatus === 'failure') {
       if (oneShotHandledRef.current === 'failure') return
@@ -68,26 +77,25 @@ export function useCheckoutReturn({ onApproved }: UseCheckoutReturnOptions) {
       return
     }
 
-    if (paymentStatus === 'pending') {
-      if (oneShotHandledRef.current === 'pending') return
-      oneShotHandledRef.current = 'pending'
-      if (validPaymentId) {
-        void paymentService.getMyPaymentStatus(validPaymentId).catch(() => undefined)
-      }
-      toast.info(
-        'Tu pago quedó pendiente de acreditación. Te avisaremos en tu historial cuando se confirme.',
-      )
+    if (paymentStatus !== 'success' && paymentStatus !== 'pending') {
       clearQueryParam()
       return
     }
 
-    if (paymentStatus !== 'success') {
+    if (!validPaymentId && !externalReference) {
+      if (oneShotHandledRef.current === 'unverified') return
+      oneShotHandledRef.current = 'unverified'
+      void Promise.resolve(onApprovedRef.current()).catch(() => undefined)
+      toast.info(
+        'Recibimos la operación desde Mercado Pago. Si el pago se acreditó, tu membresía se actualizará en breve.',
+      )
       clearQueryParam()
       return
     }
 
     let cancelled = false
     let timeoutId: ReturnType<typeof setTimeout> | undefined
+    let resolvedPaymentId = validPaymentId
 
     const pollPaymentStatus = async (attempt: number) => {
       if (cancelled) return
@@ -95,12 +103,19 @@ export function useCheckoutReturn({ onApproved }: UseCheckoutReturnOptions) {
       try {
         let status: string | undefined
 
-        if (validPaymentId) {
-          const payment = await paymentService.getMyPaymentStatus(validPaymentId)
-          status = payment.status
-        } else {
+        if (!resolvedPaymentId && externalReference) {
           const payments = await paymentService.getMyPayments()
-          status = payments[0]?.status
+          const matchedPayment = payments.find(
+            (payment) => payment.externalReference === externalReference,
+          )
+          if (matchedPayment) {
+            resolvedPaymentId = matchedPayment.id
+          }
+        }
+
+        if (resolvedPaymentId) {
+          const payment = await paymentService.getMyPaymentStatus(resolvedPaymentId)
+          status = payment.status
         }
 
         if (cancelled) return
@@ -132,7 +147,9 @@ export function useCheckoutReturn({ onApproved }: UseCheckoutReturnOptions) {
       } else if (!cancelled) {
         setCheckoutState('pending')
         toast.info(
-          'Tu pago está siendo procesado por Mercado Pago. Tu membresía se actualizará en breve.',
+          paymentStatus === 'pending'
+            ? 'Tu pago quedó pendiente de acreditación. Te avisaremos en tu historial cuando se confirme.'
+            : 'Tu pago está siendo procesado por Mercado Pago. Tu membresía se actualizará en breve.',
         )
         clearQueryParam()
       }
@@ -146,7 +163,7 @@ export function useCheckoutReturn({ onApproved }: UseCheckoutReturnOptions) {
         clearTimeout(timeoutId)
       }
     }
-  }, [paymentStatus, setSearchParams])
+  }, [paymentStatus, externalReference, setSearchParams])
 
   return { checkoutState }
 }
