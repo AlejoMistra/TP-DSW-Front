@@ -1,32 +1,18 @@
 # Gym Frontend (Vite + React + TypeScript)
 
-Frontend para la aplicación de gestión de gimnasio. Implementado con Vite, React y TypeScript.
+> Para la guía completa de instalación, configuración de variables de entorno, arquitectura y despliegue, consultar el [README principal del repositorio](../README.md).
 
-## Tecnologías
+## Comandos rápidos
 
-- Vite
-- React + TypeScript
-- Tailwind CSS
-- shadcn (colección de componentes UI adaptada)
-- react-router-dom (ruteo)
-
-## Scripts
-
-Usa `pnpm` (o `npm`/`yarn`) para ejecutar los scripts del proyecto:
+Ejecutar dentro de `gym-frontend/`:
 
 ```bash
+cp .env.example .env
 pnpm install
-pnpm dev    # inicia el servidor de desarrollo
-pnpm build  # build de producción
-pnpm preview
-pnpm lint
+pnpm dev          # Servidor de desarrollo (http://localhost:5173)
+pnpm build        # Build de producción (tsc -b && vite build)
+pnpm preview      # Previsualización local del build
+pnpm lint         # Análisis con ESLint
+pnpm test         # Tests unitarios (Vitest)
+pnpm test:e2e     # Tests E2E (Playwright)
 ```
-
-## Despliegue en Vercel
-
-1. **Root Directory**: `gym-frontend`
-2. **Framework Preset**: `Vite`
-3. **Environment Variables**:
-   - `VITE_API_BASE_URL`: URL base del backend en producción.
-4. Las rutas y recargas de `react-router-dom` están gestionadas por `vercel.json` mediante reescritura a `/index.html`.
-
