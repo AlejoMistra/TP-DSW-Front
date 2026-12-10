@@ -26,11 +26,9 @@ import {
   RiSearchLine
 } from "@remixicon/react"
 import { Eye, Mail } from "lucide-react"
-import { toast } from "sonner"
 import { cn } from "@/shared/utils/utils"
 import { Badge } from "@/shared/components/ui/badge"
 import { Button } from "@/shared/components/ui/button"
-import { Checkbox } from "@/shared/components/ui/checkbox"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -138,45 +136,11 @@ export default function MembersDataTable({
   )
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({})
-  const [rowSelection, setRowSelection] = React.useState({})
-  const [data, setData] = React.useState(initialData)
   const [noticeTarget, setNoticeTarget] = React.useState<SendNoticeTarget | null>(null)
   const [noticeDialogOpen, setNoticeDialogOpen] = React.useState(false)
   const [batchDialogOpen, setBatchDialogOpen] = React.useState(false)
-  const [batchMode, setBatchMode] = React.useState<'expiring' | 'selected'>('expiring')
-
-  React.useEffect(() => {
-    setData(initialData)
-  }, [initialData])
 
   const columns: ColumnDef<ExtendedMember>[] = [
-    {
-      id: "select",
-      enableSorting: false,
-      enableHiding: false,
-      header: ({ table }) => (
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected()
-              ? true
-              : table.getIsSomePageRowsSelected()
-                ? "indeterminate"
-                : false
-          }
-          onCheckedChange={(checked) =>
-            table.toggleAllPageRowsSelected(checked === true)
-          }
-          aria-label="Select all members on this page"
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(checked) => row.toggleSelected(checked === true)}
-          aria-label={`Select ${row.original.name}`}
-        />
-      ),
-    },
     {
       accessorKey: "name",
       enableHiding: false,
@@ -371,14 +335,13 @@ export default function MembersDataTable({
   ]
 
   const table = useReactTable({
-    data,
+    data: initialData,
     columns,
     getRowId: (row) => row.id.toString(),
-    state: { sorting, columnFilters, columnVisibility, rowSelection },
+    state: { sorting, columnFilters, columnVisibility },
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
@@ -396,19 +359,7 @@ export default function MembersDataTable({
   }, [isMobile])
 
   const nameFilter = (table.getColumn("name")?.getFilterValue() as string) ?? ""
-  const selectedCount = table.getFilteredSelectedRowModel().rows.length
   const pageCount = table.getPageCount()
-
-  function handleRemove() {
-    const selectedIds = new Set(
-      table.getFilteredSelectedRowModel().rows.map((row) => row.id)
-    )
-    setData((prev) => prev.filter((row) => !selectedIds.has(row.id.toString())))
-    table.resetRowSelection()
-    toast("Members removed", {
-      description: `${selectedIds.size} ${selectedIds.size === 1 ? "member" : "members"} removed from the workspace.`,
-    })
-  }
 
   return (
     <section className="w-full">
@@ -518,16 +469,8 @@ export default function MembersDataTable({
               variant="outline"
               size="sm"
               className="h-8 shrink-0"
-              disabled={selectedCount > 0}
-              title={
-                selectedCount > 0
-                  ? 'Usá "Enviar Mail" en la barra de selección para notificar a los socios seleccionados'
-                  : 'Notificar a todos los socios activos que vencen en los próximos 5 días'
-              }
-              onClick={() => {
-                setBatchMode('expiring')
-                setBatchDialogOpen(true)
-              }}
+              title="Notificar a todos los socios activos que vencen en los próximos 5 días"
+              onClick={() => setBatchDialogOpen(true)}
             >
               <Mail className="size-3.5" aria-hidden="true" />
               Notificar a todos (próx. 5 días)
@@ -547,46 +490,6 @@ export default function MembersDataTable({
           </div>
         </div>
 
-        {selectedCount > 0 && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border border-border bg-muted/40 px-4 py-2.5">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-foreground tabular-nums">
-                {selectedCount} {selectedCount === 1 ? "socio seleccionado" : "socios seleccionados"}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-muted-foreground hover:text-foreground"
-                onClick={() => table.resetRowSelection()}
-              >
-                Limpiar
-              </Button>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setBatchMode('selected')
-                  setBatchDialogOpen(true)
-                }}
-              >
-                <Mail className="size-3.5" aria-hidden="true" />
-                Enviar Mail
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-destructive hover:text-destructive"
-                onClick={handleRemove}
-              >
-                <RiDeleteBinLine className="size-3.5" aria-hidden="true" />
-                Eliminar
-              </Button>
-            </div>
-          </div>
-        )}
-
         <div className="border border-border bg-card">
           <Table>
             <TableHeader>
@@ -600,8 +503,7 @@ export default function MembersDataTable({
                       key={header.id}
                       className={cn(
                         "h-10 text-center align-middle text-sm",
-                        header.column.id === "select" && "pl-4 text-left",
-                        header.column.id === "name" && "pl-2 text-left",
+                        header.column.id === "name" && "pl-4 text-left",
                         header.column.id === "nextExpiration" && "px-3"
                       )}
                     >
@@ -621,7 +523,6 @@ export default function MembersDataTable({
                 table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}
-                    data-state={row.getIsSelected() ? "selected" : undefined}
                     className="border-b border-border transition-colors duration-100 last:border-b-0 hover:bg-muted/30"
                   >
                     {row.getVisibleCells().map((cell) => (
@@ -629,8 +530,7 @@ export default function MembersDataTable({
                         key={cell.id}
                         className={cn(
                           "py-3 text-center align-middle",
-                          cell.column.id === "select" && "pl-4 text-left",
-                          cell.column.id === "name" && "pl-2 text-left",
+                          cell.column.id === "name" && "pl-4 text-left",
                           cell.column.id === "nextExpiration" && "px-3"
                         )}
                       >
@@ -696,12 +596,8 @@ export default function MembersDataTable({
       <BatchNoticeDialog
         open={batchDialogOpen}
         onOpenChange={setBatchDialogOpen}
-        mode={batchMode}
-        selectedMembers={table.getFilteredSelectedRowModel().rows.map((r) => r.original)}
-        onCompleted={async () => {
-          table.resetRowSelection()
-          await onNoticeSent?.()
-        }}
+        mode="expiring"
+        onCompleted={onNoticeSent}
       />
     </section>
   )

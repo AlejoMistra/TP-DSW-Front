@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/shared/components/ui/table"
 import type { ClassSchedule } from "@/features/classSchedule/models/ClassSchedule"
+import { getCategoryLabel } from "@/features/ClassSession/models/ClassSession"
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog"
 
 type ClassScheduleDataTableProps = {
@@ -132,7 +133,7 @@ export function ClassScheduleDataTable({
                   {/* Categoría */}
                   <TableCell className="py-3.5 text-center">
                     <Badge variant="outline" className="font-medium">
-                      {item.category}
+                      {getCategoryLabel(item.category)}
                     </Badge>
                   </TableCell>
 

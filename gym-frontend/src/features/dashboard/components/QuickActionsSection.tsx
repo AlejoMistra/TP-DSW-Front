@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   UserPlus,
-  Banknote,
   CalendarPlus,
   Mail,
 } from 'lucide-react';
@@ -24,13 +23,6 @@ const QUICK_ACTIONS_CONFIG: QuickActionItemConfig[] = [
     description: 'Alta inmediata de socio y membresía',
     icon: UserPlus,
     to: '/administrativo/socios/nuevo',
-  },
-  {
-    id: 'record-payment',
-    title: 'Registrar Cobro',
-    description: 'Modal de cobro rápido',
-    icon: Banknote,
-    disabled: true,
   },
   {
     id: 'send-reminders',
@@ -60,7 +52,7 @@ export function QuickActionsSection() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {QUICK_ACTIONS_CONFIG.map((action) => (
           <QuickActionCard
             key={action.id}

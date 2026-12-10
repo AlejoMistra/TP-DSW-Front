@@ -35,12 +35,12 @@ import {
 export const CLASS_CATEGORIES: { value: CategoryEnum; label: string }[] = [
   { value: 'CARDIO', label: 'Cardio' },
   { value: 'CROSSFIT', label: 'CrossFit' },
-  { value: 'DANCE', label: 'Dance' },
-  { value: 'FUNCTIONAL', label: 'Functional' },
+  { value: 'DANCE', label: 'Baile' },
+  { value: 'FUNCTIONAL', label: 'Funcional' },
   { value: 'HIIT', label: 'HIIT' },
   { value: 'PILATES', label: 'Pilates' },
   { value: 'SPINNING', label: 'Spinning' },
-  { value: 'STRETCHING', label: 'Stretching' },
+  { value: 'STRETCHING', label: 'Elongación' },
   { value: 'YOGA', label: 'Yoga' },
   { value: 'OTHER', label: 'Otro' },
 ]

@@ -29,7 +29,6 @@ import { Eye, Plus } from 'lucide-react';
 import { cn } from '@/shared/utils/utils';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
-import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -56,7 +55,6 @@ type RoutineDataTableProps = {
     onView: (routine: Routine) => void;
     onEdit: (routine: Routine) => void;
     onDelete: (id: number) => void;
-    onMultipleDelete?: (ids: number[]) => void;
     loading?: boolean;
     onNew?: () => void;
     totalRoutines?: number;
@@ -79,7 +77,6 @@ export function RoutineDataTable({
     onView,
     onEdit,
     onDelete,
-    onMultipleDelete,
     loading,
     onNew,
     totalRoutines,
@@ -88,39 +85,8 @@ export function RoutineDataTable({
     const [sorting, setSorting] = React.useState<SortingState>([{ id: 'name', desc: false }]);
     const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
     const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
-    const [rowSelection, setRowSelection] = React.useState({});
-    const [data, setData] = React.useState(routines);
-
-    React.useEffect(() => {
-        setData(routines);
-    }, [routines]);
 
     const columns: ColumnDef<Routine>[] = [
-        {
-            id: 'select',
-            enableSorting: false,
-            enableHiding: false,
-            header: ({ table }) => (
-                <Checkbox
-                    checked={
-                        table.getIsAllPageRowsSelected()
-                            ? true
-                            : table.getIsSomePageRowsSelected()
-                                ? 'indeterminate'
-                                : false
-                    }
-                    onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked === true)}
-                    aria-label="Seleccionar todas"
-                />
-            ),
-            cell: ({ row }) => (
-                <Checkbox
-                    checked={row.getIsSelected()}
-                    onCheckedChange={(checked) => row.toggleSelected(checked === true)}
-                    aria-label={`Seleccionar ${row.original.name}`}
-                />
-            ),
-        },
         {
             accessorKey: 'name',
             enableHiding: false,
@@ -226,14 +192,13 @@ export function RoutineDataTable({
     ];
 
     const table = useReactTable({
-        data,
+        data: routines,
         columns,
         getRowId: (row) => row.id.toString(),
-        state: { sorting, columnFilters, columnVisibility, rowSelection },
+        state: { sorting, columnFilters, columnVisibility },
         onSortingChange: setSorting,
         onColumnFiltersChange: setColumnFilters,
         onColumnVisibilityChange: setColumnVisibility,
-        onRowSelectionChange: setRowSelection,
         getCoreRowModel: getCoreRowModel(),
         getSortedRowModel: getSortedRowModel(),
         getFilteredRowModel: getFilteredRowModel(),
@@ -249,14 +214,7 @@ export function RoutineDataTable({
     }, [isMobile]);
 
     const nameFilter = (table.getColumn('name')?.getFilterValue() as string) ?? '';
-    const selectedCount = table.getFilteredSelectedRowModel().rows.length;
     const pageCount = table.getPageCount();
-
-    function handleRemove() {
-        const selectedIds = table.getFilteredSelectedRowModel().rows.map((row) => row.original.id);
-        onMultipleDelete?.(selectedIds);
-        table.resetRowSelection();
-    }
 
     if (loading) {
         return <div className="text-center py-8">Cargando rutinas...</div>;
@@ -326,33 +284,6 @@ export function RoutineDataTable({
                     </div>
                 </div>
 
-                {selectedCount > 0 && (
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border border-border bg-muted/40 px-4 py-2.5">
-                        <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-foreground tabular-nums">
-                                {selectedCount} {selectedCount === 1 ? 'rutina seleccionada' : 'rutinas seleccionadas'}
-                            </span>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="text-muted-foreground hover:text-foreground"
-                                onClick={() => table.resetRowSelection()}
-                            >
-                                Limpiar
-                            </Button>
-                        </div>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-destructive hover:text-destructive"
-                            onClick={handleRemove}
-                        >
-                            <RiDeleteBinLine className="size-3.5" aria-hidden="true" />
-                            Eliminar
-                        </Button>
-                    </div>
-                )}
-
                 <div className="border border-border bg-card">
                     <Table>
                         <TableHeader>
@@ -366,8 +297,7 @@ export function RoutineDataTable({
                                             key={header.id}
                                             className={cn(
                                                 'h-10 text-center align-middle text-sm',
-                                                header.column.id === 'select' && 'w-px pl-4 text-left',
-                                                header.column.id === 'name' && 'w-full pl-2 text-left',
+                                                header.column.id === 'name' && 'w-full pl-4 text-left',
                                                 header.column.id === 'difficulty' && 'w-px whitespace-nowrap px-4 text-center',
                                                 header.column.id === 'exercisesCount' && 'w-px whitespace-nowrap px-4 text-center',
                                                 header.column.id === 'actions' && 'w-px whitespace-nowrap px-4 text-center'
@@ -386,7 +316,6 @@ export function RoutineDataTable({
                                 table.getRowModel().rows.map((row) => (
                                     <TableRow
                                         key={row.id}
-                                        data-state={row.getIsSelected() ? 'selected' : undefined}
                                         className="border-b border-border transition-colors duration-100 last:border-b-0 hover:bg-muted/30"
                                     >
                                         {row.getVisibleCells().map((cell) => (
@@ -394,8 +323,7 @@ export function RoutineDataTable({
                                                 key={cell.id}
                                                 className={cn(
                                                     'py-3 text-center align-middle',
-                                                    cell.column.id === 'select' && 'w-px pl-4 text-left',
-                                                    cell.column.id === 'name' && 'w-full max-w-0 pl-2 text-left',
+                                                    cell.column.id === 'name' && 'w-full max-w-0 pl-4 text-left',
                                                     cell.column.id === 'difficulty' && 'w-px whitespace-nowrap px-4 text-center',
                                                     cell.column.id === 'exercisesCount' && 'w-px whitespace-nowrap px-4 text-center',
                                                     cell.column.id === 'actions' && 'w-px whitespace-nowrap px-4 text-center'
