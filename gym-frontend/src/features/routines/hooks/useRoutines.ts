@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { routineService } from '../api/routineService';
-import type { Routine } from '../models/Routine';
+import type { Routine, RoutineDifficulty } from '../models/Routine';
 
-export function useRoutines() {
+export function useRoutines(difficulty?: RoutineDifficulty) {
     const [routines, setRoutines] = useState<Routine[]>([]);
     const [loading, setLoading] = useState(true);
     const [deleteConfirm, setDeleteConfirm] = useState<{
@@ -18,7 +18,9 @@ export function useRoutines() {
     const fetchRoutines = useCallback(async () => {
         try {
             setLoading(true);
-            const data = await routineService.getAll();
+            const data = await routineService.getAll(
+                difficulty ? { difficulty } : undefined,
+            );
             setRoutines(data);
         } catch (err) {
             const msg = err instanceof Error ? err.message : 'Error al cargar rutinas';
@@ -26,7 +28,7 @@ export function useRoutines() {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [difficulty]);
 
     useEffect(() => {
         fetchRoutines();

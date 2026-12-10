@@ -1,13 +1,16 @@
 import { apiClient } from '@/shared/api/apiClient';
 import type {
     Routine,
+    RoutineDifficulty,
     CreateRoutineInput,
     UpdateRoutineInput,
 } from '../models/Routine';
 
 export const routineService = {
-    async getAll(): Promise<Routine[]> {
-        const response = await apiClient.get<Routine[] | { items: Routine[] }>('/api/routines');
+    async getAll(filters?: { difficulty?: RoutineDifficulty }): Promise<Routine[]> {
+        const response = await apiClient.get<Routine[] | { items: Routine[] }>('/api/routines', {
+            params: filters?.difficulty ? { difficulty: filters.difficulty } : undefined,
+        });
         const data = response.data;
         return Array.isArray(data) ? data : data.items || [];
     },

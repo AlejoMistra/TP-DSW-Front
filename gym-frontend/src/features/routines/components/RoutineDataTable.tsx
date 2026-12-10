@@ -40,6 +40,13 @@ import {
 } from '@/shared/components/ui/dropdown-menu';
 import { Input } from '@/shared/components/ui/input';
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/shared/components/ui/select';
+import {
     Table,
     TableBody,
     TableCell,
@@ -120,6 +127,7 @@ export function RoutineDataTable({
         },
         {
             accessorKey: 'difficulty',
+            filterFn: 'equalsString',
             header: () => (
                 <span className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
                     Dificultad
@@ -242,6 +250,24 @@ export function RoutineDataTable({
                                 className="w-full sm:w-56 pl-8 text-sm"
                             />
                         </div>
+                        <Select
+                            value={(table.getColumn('difficulty')?.getFilterValue() as string) ?? 'ALL'}
+                            onValueChange={(value) => {
+                                table
+                                    .getColumn('difficulty')
+                                    ?.setFilterValue(value === 'ALL' ? undefined : value);
+                            }}
+                        >
+                            <SelectTrigger className="h-9 w-44 text-sm" aria-label="Filtrar rutinas por nivel">
+                                <SelectValue placeholder="Nivel" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="ALL">Todos los niveles</SelectItem>
+                                <SelectItem value="BEGINNER">Principiante</SelectItem>
+                                <SelectItem value="INTERMEDIATE">Intermedio</SelectItem>
+                                <SelectItem value="ADVANCED">Avanzado</SelectItem>
+                            </SelectContent>
+                        </Select>
                         {totalRoutines !== undefined && (
                             <Badge variant="secondary" className="px-2.5 py-0.5 text-sm">
                                 Total: {totalRoutines}
