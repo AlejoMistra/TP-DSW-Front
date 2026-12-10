@@ -2,7 +2,9 @@
 
 Aplicación web SPA para el sistema de gestión de gimnasio desarrollado para la materia **Desarrollo de Software**. Ofrece portales dedicados por rol para **Administración (`ADMIN`)**, **Instructores (`INSTRUCTOR`)** y **Socios (`MEMBER`)**, integrados con la API REST del proyecto.
 
-> **Backend y documentación de la API**: este frontend consume la API del repositorio [**`Back-TP-DSW`**](https://github.com/AlejoMistra/Back-TP-DSW) (ver documentación completa de endpoints en [`docs/API.md`](https://github.com/AlejoMistra/Back-TP-DSW/blob/main/docs/API.md)).
+> **Documentación del proyecto**: consultar [**`docs/README.md`**](./docs/README.md) para ver la estrategia y evidencias de testing (unitarios + Playwright E2E), metodología ágil, minutas de reunión y enlaces de despliegue.
+>
+> **Backend y documentación de la API**: este frontend consume la API del repositorio [**`Back-TP-DSW`**](https://github.com/AlejoMistra/Back-TP-DSW) (ver documentación completa en [`Back-TP-DSW/docs/README.md`](https://github.com/AlejoMistra/Back-TP-DSW/blob/main/docs/README.md) y referencia de endpoints en [`docs/API.md`](https://github.com/AlejoMistra/Back-TP-DSW/blob/main/docs/API.md)).
 
 ---
 
@@ -125,6 +127,8 @@ El proyecto adopta una **Feature-Driven Architecture**, organizando el dominio d
 
 ```text
 Front-TP-DSW/
+├── docs/
+│   └── README.md               # Documentación de testing, metodología, minutas y deploy
 ├── README.md
 └── gym-frontend/
     ├── e2e/                    # Pruebas end-to-end (Playwright)
@@ -166,6 +170,8 @@ Front-TP-DSW/
 ---
 
 ## Despliegue en producción (Vercel)
+
+- **URL de producción**: [https://tp-dsw-front.vercel.app](https://tp-dsw-front.vercel.app)
 
 El frontend está preparado para desplegarse directamente en [Vercel](https://vercel.com):
 
