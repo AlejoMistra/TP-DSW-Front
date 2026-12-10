@@ -15,7 +15,6 @@ export default function RoutinesPage() {
         loading,
         refetch,
         handleDelete,
-        handleMultipleDelete,
         deleteConfirm,
         setDeleteConfirm,
         confirmDelete,
@@ -91,7 +90,6 @@ export default function RoutinesPage() {
                 onView={handleView}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
-                onMultipleDelete={handleMultipleDelete}
                 loading={loading}
                 onNew={handleNew}
                 totalRoutines={routines.length}
@@ -110,7 +108,7 @@ export default function RoutinesPage() {
                 title="¿Confirmás eliminar esta rutina?"
                 description="Esta acción eliminará la rutina y todos sus ejercicios asociados del sistema."
                 isLoading={isDeleting}
-                onClose={() => setDeleteConfirm({ open: false, ids: [] })}
+                onClose={() => setDeleteConfirm({ open: false, id: null })}
                 onConfirm={confirmDelete}
             />
         </div>

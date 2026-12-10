@@ -14,7 +14,6 @@ export default function ExercisesPage() {
     exercises,
     loading,
     handleDelete,
-    handleMultipleDelete,
     deleteConfirm,
     setDeleteConfirm,
     confirmDelete,
@@ -55,7 +54,6 @@ export default function ExercisesPage() {
         exercises={exercises}
         onEdit={handleEdit}
         onDelete={handleDelete}
-        onMultipleDelete={handleMultipleDelete}
         loading={loading}
         onNew={handleNewExercise}
         totalExercises={exercises.length}
@@ -71,7 +69,7 @@ export default function ExercisesPage() {
         title="¿Confirmás eliminar este ejercicio?"
         description="Esta acción eliminará el ejercicio del sistema y no se puede deshacer."
         isLoading={isDeleting}
-        onClose={() => setDeleteConfirm({ open: false, ids: [] })}
+        onClose={() => setDeleteConfirm({ open: false, id: null })}
         onConfirm={confirmDelete}
       />
     </div>

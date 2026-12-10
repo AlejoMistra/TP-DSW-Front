@@ -8,10 +8,10 @@ export function useRoutines() {
     const [loading, setLoading] = useState(true);
     const [deleteConfirm, setDeleteConfirm] = useState<{
         open: boolean;
-        ids: number[];
+        id: number | null;
     }>({
         open: false,
-        ids: [],
+        id: null,
     });
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -33,27 +33,17 @@ export function useRoutines() {
     }, [fetchRoutines]);
 
     const handleDelete = (id: number) => {
-        setDeleteConfirm({ open: true, ids: [id] });
-    };
-
-    const handleMultipleDelete = (ids: number[]) => {
-        setDeleteConfirm({ open: true, ids });
+        setDeleteConfirm({ open: true, id });
     };
 
     const confirmDelete = async () => {
-        if (deleteConfirm.ids.length === 0) return;
+        if (deleteConfirm.id === null) return;
         try {
             setIsDeleting(true);
-            for (const id of deleteConfirm.ids) {
-                const routine = routines.find((r) => r.id === id);
-                await routineService.delete(id, routine?.instructorId);
-            }
-            toast.success(
-                deleteConfirm.ids.length === 1
-                    ? 'Rutina eliminada con éxito'
-                    : 'Rutinas eliminadas con éxito'
-            );
-            setDeleteConfirm({ open: false, ids: [] });
+            const routine = routines.find((r) => r.id === deleteConfirm.id);
+            await routineService.delete(deleteConfirm.id, routine?.instructorId);
+            toast.success('Rutina eliminada con éxito');
+            setDeleteConfirm({ open: false, id: null });
             await fetchRoutines();
         } catch (err) {
             const msg = err instanceof Error ? err.message : 'Error al eliminar rutina';
@@ -68,7 +58,6 @@ export function useRoutines() {
         loading,
         refetch: fetchRoutines,
         handleDelete,
-        handleMultipleDelete,
         deleteConfirm,
         setDeleteConfirm,
         confirmDelete,
