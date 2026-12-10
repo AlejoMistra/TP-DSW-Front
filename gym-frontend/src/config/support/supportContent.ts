@@ -9,7 +9,7 @@ export const frequentlyAskedQuestions = [
   {
     question: '¿Cómo renuevo mi membresía?',
     answer:
-      'Podés consultar el estado de tu membresía y comunicarte con el gimnasio para gestionar la renovación.',
+      'Podés renovar tu membresía directamente desde tu perfil abonando a través de Mercado Pago, o comunicarte con el gimnasio para gestionar la renovación.',
   },
   {
     question: '¿Cómo cancelo una reserva?',

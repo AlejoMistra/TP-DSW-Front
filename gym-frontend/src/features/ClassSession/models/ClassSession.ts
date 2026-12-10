@@ -14,8 +14,8 @@ export type DayOfWeek =
 export const CATEGORY_LABELS: Record<string, string> = {
   CARDIO: 'Cardio',
   CROSSFIT: 'CrossFit',
-  DANCE: 'Dance',
-  FUNCTIONAL: 'Functional',
+  DANCE: 'Baile',
+  FUNCTIONAL: 'Funcional',
   HIIT: 'HIIT',
   PILATES: 'Pilates',
   SPINNING: 'Spinning',

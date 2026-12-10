@@ -29,7 +29,6 @@ import { Plus } from "lucide-react"
 import { cn } from "@/shared/utils/utils"
 import { Badge } from "@/shared/components/ui/badge"
 import { Button } from "@/shared/components/ui/button"
-import { Checkbox } from "@/shared/components/ui/checkbox"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -56,7 +55,6 @@ type ExerciseDataTableProps = {
   exercises: Exercise[]
   onEdit: (exercise: Exercise) => void
   onDelete: (id: number) => void
-  onMultipleDelete?: (ids: number[]) => void
   loading?: boolean
   onNew?: () => void
   totalExercises?: number
@@ -88,7 +86,6 @@ export function ExerciseDataTable({
   exercises,
   onEdit,
   onDelete,
-  onMultipleDelete,
   loading,
   onNew,
   totalExercises,
@@ -102,41 +99,8 @@ export function ExerciseDataTable({
   )
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({})
-  const [rowSelection, setRowSelection] = React.useState({})
-  const [data, setData] = React.useState(exercises)
-
-  React.useEffect(() => {
-    setData(exercises)
-  }, [exercises])
 
   const columns: ColumnDef<Exercise>[] = [
-    {
-      id: "select",
-      enableSorting: false,
-      enableHiding: false,
-      header: ({ table }) => (
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected()
-              ? true
-              : table.getIsSomePageRowsSelected()
-                ? "indeterminate"
-                : false
-          }
-          onCheckedChange={(checked) =>
-            table.toggleAllPageRowsSelected(checked === true)
-          }
-          aria-label="Select all exercises on this page"
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(checked) => row.toggleSelected(checked === true)}
-          aria-label={`Select ${row.original.name}`}
-        />
-      ),
-    },
     {
       accessorKey: "name",
       enableHiding: false,
@@ -270,14 +234,13 @@ export function ExerciseDataTable({
   ]
 
   const table = useReactTable({
-    data,
+    data: exercises,
     columns,
     getRowId: (row) => row.id.toString(),
-    state: { sorting, columnFilters, columnVisibility, rowSelection },
+    state: { sorting, columnFilters, columnVisibility },
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
@@ -295,14 +258,7 @@ export function ExerciseDataTable({
   }, [isMobile])
 
   const nameFilter = (table.getColumn("name")?.getFilterValue() as string) ?? ""
-  const selectedCount = table.getFilteredSelectedRowModel().rows.length
   const pageCount = table.getPageCount()
-
-  function handleRemove() {
-    const selectedIds = table.getFilteredSelectedRowModel().rows.map((row) => row.original.id)
-    onMultipleDelete?.(selectedIds)
-    table.resetRowSelection()
-  }
 
   if (loading) {
     return <div className="text-center py-8">Cargando ejercicios...</div>
@@ -384,35 +340,6 @@ export function ExerciseDataTable({
         </div>
       </div>
 
-      {selectedCount > 0 && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border border-border bg-muted/40 px-4 py-2.5">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-foreground tabular-nums">
-              {selectedCount} {selectedCount === 1 ? "ejercicio seleccionado" : "ejercicios seleccionados"}
-            </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground hover:text-foreground"
-              onClick={() => table.resetRowSelection()}
-            >
-              Limpiar
-            </Button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-destructive hover:text-destructive"
-              onClick={handleRemove}
-            >
-              <RiDeleteBinLine className="size-3.5" aria-hidden="true" />
-              Eliminar
-            </Button>
-          </div>
-        </div>
-      )}
-
       <div className="border border-border bg-card">
         <Table>
           <TableHeader>
@@ -426,8 +353,7 @@ export function ExerciseDataTable({
                     key={header.id}
                     className={cn(
                       "h-10 text-center align-middle text-sm",
-                      header.column.id === "select" && "w-px pl-4 text-left",
-                      header.column.id === "name" && "w-[25%] min-w-45 max-w-xs pl-2 text-left",
+                      header.column.id === "name" && "w-[25%] min-w-45 max-w-xs pl-4 text-left",
                       header.column.id === "description" && "w-full max-w-0 text-left",
                       header.column.id === "muscleGroup" && "w-px whitespace-nowrap px-4 text-center",
                       header.column.id === "difficultyLevel" && "w-px whitespace-nowrap px-4 text-center",
@@ -450,7 +376,6 @@ export function ExerciseDataTable({
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  data-state={row.getIsSelected() ? "selected" : undefined}
                   className="border-b border-border transition-colors duration-100 last:border-b-0 hover:bg-muted/30"
                 >
                   {row.getVisibleCells().map((cell) => (
@@ -458,8 +383,7 @@ export function ExerciseDataTable({
                       key={cell.id}
                       className={cn(
                         "py-3 text-center align-middle",
-                        cell.column.id === "select" && "w-px pl-4 text-left",
-                        cell.column.id === "name" && "w-[25%] min-w-45 max-w-xs pl-2 text-left",
+                        cell.column.id === "name" && "w-[25%] min-w-45 max-w-xs pl-4 text-left",
                         cell.column.id === "description" && "w-full max-w-0 whitespace-normal text-left",
                         cell.column.id === "muscleGroup" && "w-px whitespace-nowrap px-4 text-center",
                         cell.column.id === "difficultyLevel" && "w-px whitespace-nowrap px-4 text-center",

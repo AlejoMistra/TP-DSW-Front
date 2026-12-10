@@ -9,7 +9,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/shared/components/ui/card'
-import { Progress } from '@/shared/components/ui/progress'
 
 import {
   MEMBERSHIP_STATUS,
@@ -68,13 +67,6 @@ export default function MemberMembershipCard({
   const hasExpiredDate = membership.status === 'EXPIRED' || isPastExpirationDate(membership.endDate)
   const remainingDays = getRemainingDays(membership.endDate)
   const canRenew = isExpired || remainingDays <= RENEWAL_WINDOW_DAYS
-
-  const totalPeriodDays = plan.durationDays > 0 ? plan.durationDays : 30
-
-  // Progress percentage decreases as expiration approaches
-  const progressPercentage = isExpired
-    ? 0
-    : Math.min(100, Math.max(0, Math.round((remainingDays / totalPeriodDays) * 100)))
 
   return (
     <Card

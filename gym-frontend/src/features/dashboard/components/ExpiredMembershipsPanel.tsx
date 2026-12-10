@@ -82,7 +82,7 @@ export function ExpiredMembershipsPanel() {
       {/* List State */}
       {
         !loading && !error && items.length > 0 && (
-          <div className="space-y-2.5">
+          <div className="max-h-[380px] space-y-2.5 overflow-y-auto pr-1">
             {items.map((item) => (
               <ExpiredMembershipItem
                 key={item.id}

@@ -13,7 +13,7 @@ export default function NotFoundPage() {
 
       <div className="flex flex-col items-center gap-2">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Page not found
+          Página no encontrada
         </h1>
         <p className="max-w-md text-sm text-muted-foreground">
           La página que estás buscando no existe o ha sido movida. Verifica la URL o regresa a la página principal.

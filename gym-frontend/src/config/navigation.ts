@@ -7,6 +7,7 @@ import {
   Dumbbell,
   House,
   NotebookPen,
+  UserCheck,
   Users,
 } from 'lucide-react';
 
@@ -30,7 +31,7 @@ export const ROLE_NAVIGATION: Record<
       {
         to: '/administrativo/instructores',
         label: 'Instructores',
-        icon: Users,
+        icon: UserCheck,
       },
       { to: '/administrativo/clases', label: 'Clases', icon: Calendar },
       { to: '/administrativo/planes', label: 'Planes', icon: CreditCard },

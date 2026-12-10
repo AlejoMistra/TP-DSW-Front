@@ -9,10 +9,10 @@ export function useExercises() {
   const [error, setError] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{
     open: boolean;
-    ids: number[];
+    id: number | null;
   }>({
     open: false,
-    ids: [],
+    id: null,
   });
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -37,32 +37,24 @@ export function useExercises() {
   }, []);
 
   const handleDelete = (id: number) => {
-    setDeleteConfirm({ open: true, ids: [id] });
-  };
-
-  const handleMultipleDelete = (ids: number[]) => {
-    setDeleteConfirm({ open: true, ids });
+    setDeleteConfirm({ open: true, id });
   };
 
   const confirmDelete = async () => {
-    if (!deleteConfirm.ids || deleteConfirm.ids.length === 0) return;
+    if (deleteConfirm.id === null) return;
 
     try {
       setIsDeleting(true);
-      await Promise.all(
-        deleteConfirm.ids.map((id) => exerciseService.delete(id)),
-      );
-      toast.success('Ejercicio(s) eliminado(s) exitosamente');
-      setExercises((prev) =>
-        prev.filter((e) => !deleteConfirm.ids.includes(e.id)),
-      );
+      await exerciseService.delete(deleteConfirm.id);
+      toast.success('Ejercicio eliminado exitosamente');
+      setExercises((prev) => prev.filter((e) => e.id !== deleteConfirm.id));
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : 'Error al eliminar';
       toast.error(errorMessage);
     } finally {
       setIsDeleting(false);
-      setDeleteConfirm({ open: false, ids: [] });
+      setDeleteConfirm({ open: false, id: null });
     }
   };
 
@@ -71,7 +63,6 @@ export function useExercises() {
     loading,
     error,
     handleDelete,
-    handleMultipleDelete,
     deleteConfirm,
     setDeleteConfirm,
     confirmDelete,

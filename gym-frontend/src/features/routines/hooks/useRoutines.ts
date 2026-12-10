@@ -1,24 +1,26 @@
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { routineService } from '../api/routineService';
-import type { Routine } from '../models/Routine';
+import type { Routine, RoutineDifficulty } from '../models/Routine';
 
-export function useRoutines() {
+export function useRoutines(difficulty?: RoutineDifficulty) {
     const [routines, setRoutines] = useState<Routine[]>([]);
     const [loading, setLoading] = useState(true);
     const [deleteConfirm, setDeleteConfirm] = useState<{
         open: boolean;
-        ids: number[];
+        id: number | null;
     }>({
         open: false,
-        ids: [],
+        id: null,
     });
     const [isDeleting, setIsDeleting] = useState(false);
 
     const fetchRoutines = useCallback(async () => {
         try {
             setLoading(true);
-            const data = await routineService.getAll();
+            const data = await routineService.getAll(
+                difficulty ? { difficulty } : undefined,
+            );
             setRoutines(data);
         } catch (err) {
             const msg = err instanceof Error ? err.message : 'Error al cargar rutinas';
@@ -26,34 +28,24 @@ export function useRoutines() {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [difficulty]);
 
     useEffect(() => {
         fetchRoutines();
     }, [fetchRoutines]);
 
     const handleDelete = (id: number) => {
-        setDeleteConfirm({ open: true, ids: [id] });
-    };
-
-    const handleMultipleDelete = (ids: number[]) => {
-        setDeleteConfirm({ open: true, ids });
+        setDeleteConfirm({ open: true, id });
     };
 
     const confirmDelete = async () => {
-        if (deleteConfirm.ids.length === 0) return;
+        if (deleteConfirm.id === null) return;
         try {
             setIsDeleting(true);
-            for (const id of deleteConfirm.ids) {
-                const routine = routines.find((r) => r.id === id);
-                await routineService.delete(id, routine?.instructorId);
-            }
-            toast.success(
-                deleteConfirm.ids.length === 1
-                    ? 'Rutina eliminada con éxito'
-                    : 'Rutinas eliminadas con éxito'
-            );
-            setDeleteConfirm({ open: false, ids: [] });
+            const routine = routines.find((r) => r.id === deleteConfirm.id);
+            await routineService.delete(deleteConfirm.id, routine?.instructorId);
+            toast.success('Rutina eliminada con éxito');
+            setDeleteConfirm({ open: false, id: null });
             await fetchRoutines();
         } catch (err) {
             const msg = err instanceof Error ? err.message : 'Error al eliminar rutina';
@@ -68,7 +60,6 @@ export function useRoutines() {
         loading,
         refetch: fetchRoutines,
         handleDelete,
-        handleMultipleDelete,
         deleteConfirm,
         setDeleteConfirm,
         confirmDelete,

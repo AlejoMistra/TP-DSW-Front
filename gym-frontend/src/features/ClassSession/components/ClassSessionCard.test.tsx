@@ -37,7 +37,7 @@ describe('ClassSessionCard', () => {
       />,
     )
 
-    expect(screen.getByText('Funcional')).toBeInTheDocument()
+    expect(screen.getAllByText('Funcional')).toHaveLength(2)
     expect(screen.getByText('18:00')).toBeInTheDocument()
     expect(screen.getByText('5')).toBeInTheDocument()
     expect(screen.getByText(/de 15 libres/i)).toBeInTheDocument()
