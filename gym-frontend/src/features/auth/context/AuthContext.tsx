@@ -118,35 +118,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (credentials: LoginCredentials): Promise<AuthUser> => {
     const generation = ++sessionGenerationRef.current;
-    const response = await authService.login(credentials);
+    const { token: newToken } = await authService.login(credentials);
 
     if (sessionGenerationRef.current !== generation) {
-      return response.user;
+      throw new Error('Sesión cancelada');
     }
 
-    localStorage.setItem(TOKEN_KEY, response.token);
-    setToken(response.token);
-    setUser(response.user);
-    setSessionError(null);
-    setStatus('authenticated');
+    localStorage.setItem(TOKEN_KEY, newToken);
 
-    return response.user;
+    try {
+      const currentUser = await authService.getMe();
+
+      if (sessionGenerationRef.current !== generation) {
+        localStorage.removeItem(TOKEN_KEY);
+        throw new Error('Sesión cancelada');
+      }
+
+      setToken(newToken);
+      setUser(currentUser);
+      setSessionError(null);
+      setStatus('authenticated');
+
+      return currentUser;
+    } catch (error) {
+      localStorage.removeItem(TOKEN_KEY);
+      throw error;
+    }
   }, []);
 
   const activateAccount = useCallback(async (newPassword: string) => {
     const generation = sessionGenerationRef.current;
-    const response = await authService.activateAccount({ newPassword });
+    const { token: newToken } = await authService.activateAccount({ newPassword });
 
     // Si el usuario cerró sesión mientras la activación estaba en vuelo, descartar la respuesta
     if (sessionGenerationRef.current !== generation) {
       return;
     }
 
-    localStorage.setItem(TOKEN_KEY, response.token);
-    setToken(response.token);
-    setUser(response.user);
-    setSessionError(null);
-    setStatus('authenticated');
+    localStorage.setItem(TOKEN_KEY, newToken);
+
+    try {
+      const currentUser = await authService.getMe();
+
+      if (sessionGenerationRef.current !== generation) {
+        localStorage.removeItem(TOKEN_KEY);
+        return;
+      }
+
+      setToken(newToken);
+      setUser(currentUser);
+      setSessionError(null);
+      setStatus('authenticated');
+    } catch (error) {
+      if (sessionGenerationRef.current === generation) {
+        setToken(newToken);
+      }
+      throw error;
+    }
   }, []);
 
   const logout = useCallback(() => {

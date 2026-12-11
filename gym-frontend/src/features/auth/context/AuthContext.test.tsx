@@ -193,7 +193,6 @@ describe('AuthProvider', () => {
     await act(async () => {
       resolveActivation({
         token: 'late-activated-jwt',
-        user: mockMember,
         message: 'Cuenta activada',
       });
     });
@@ -201,13 +200,14 @@ describe('AuthProvider', () => {
     expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated');
     expect(screen.getByTestId('role')).toHaveTextContent('none');
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
+    expect(authService.getMe).not.toHaveBeenCalled();
   });
 
-  it('stores only gym_auth_token on login and clears state on logout', async () => {
+  it('stores only gym_auth_token on login, hydrates user via /auth/me, and clears state on logout', async () => {
     vi.mocked(authService.login).mockResolvedValue({
       token: 'fresh-jwt',
-      user: mockMember,
     });
+    vi.mocked(authService.getMe).mockResolvedValue(mockMember);
 
     render(
       <AuthProvider>
@@ -222,6 +222,8 @@ describe('AuthProvider', () => {
     await waitFor(() => {
       expect(screen.getByTestId('status')).toHaveTextContent('authenticated');
     });
+    expect(authService.getMe).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('role')).toHaveTextContent('MEMBER');
     expect(localStorage.getItem(TOKEN_KEY)).toBe('fresh-jwt');
     expect(localStorage.getItem('gym_auth_user')).toBeNull();
 

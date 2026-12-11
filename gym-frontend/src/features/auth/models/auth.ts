@@ -20,7 +20,6 @@ export interface LoginCredentials {
 
 export interface LoginResponse {
   token: string;
-  user: AuthUser;
 }
 
 export interface ActivateAccountInput {
@@ -29,7 +28,6 @@ export interface ActivateAccountInput {
 
 export interface ActivateAccountResponse {
   token: string;
-  user: AuthUser;
   message: string;
 }
 
