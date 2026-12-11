@@ -52,7 +52,7 @@ export function useRoutineForm({
         setLoading(true);
         // Solo el admin consulta la lista completa de instructores; el instructor usa su propio ID de sesión
         const [instList, exList] = await Promise.all([
-          user?.role === 'admin'
+          user?.role === 'ADMIN'
             ? instructorService.getAll().catch(() => [] as Instructor[])
             : Promise.resolve([] as Instructor[]),
           exerciseService.getAllExercises(),

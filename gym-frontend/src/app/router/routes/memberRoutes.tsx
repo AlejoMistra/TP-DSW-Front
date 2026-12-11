@@ -4,7 +4,7 @@ import type { RouteObject } from 'react-router-dom';
 import { lazy } from 'react';
 import { Navigate } from 'react-router-dom';
 import RoleLayout from '@/layouts/RoleLayout';
-import ProtectedRoute from '../ProtectedRoute';
+import RoleRoute from '../RoleRoute';
 
 const MemberHomePage = lazy(() => import('@/pages/member/HomePage'));
 const MemberRoutinesPage = lazy(() => import('@/pages/member/MemberRoutinesPage'));
@@ -17,9 +17,9 @@ const MemberSupportPage = lazy(() => import('@/pages/member/profile/MemberSuppor
 export const memberRoutes: RouteObject = {
   path: '/socio',
   element: (
-    <ProtectedRoute allowedRoles={['member']}>
-      <RoleLayout role="member" />
-    </ProtectedRoute>
+    <RoleRoute allow={['MEMBER']}>
+      <RoleLayout />
+    </RoleRoute>
   ),
   children: [
     { index: true, element: <Navigate to="/socio/inicio" replace /> },

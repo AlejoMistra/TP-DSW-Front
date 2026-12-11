@@ -5,9 +5,20 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import { getDefaultPathForRole } from '@/features/auth/models/auth';
 
 export default function LoginPage() {
-  const { isAuthenticated, user, isLoading } = useAuth();
+  const { status, user } = useAuth();
 
-  if (!isLoading && isAuthenticated && user) {
+  if (status === 'loading') {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+          <p className="text-muted-foreground text-sm">Verificando sesión...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'authenticated' && user) {
     if (user.accountStatus === 'PENDING_ACTIVATION') {
       return <Navigate to="/activar-cuenta" replace />;
     }

@@ -4,7 +4,7 @@ import type { RouteObject } from 'react-router-dom';
 import { lazy } from 'react';
 import { Navigate } from 'react-router-dom';
 import RoleLayout from '@/layouts/RoleLayout';
-import ProtectedRoute from '../ProtectedRoute';
+import RoleRoute from '../RoleRoute';
 
 const AdminHomePage = lazy(() => import('@/pages/admin/AdminHomePage'));
 const AdminClassesPage = lazy(() => import('@/pages/admin/ClassesPage'));
@@ -18,9 +18,9 @@ const InstructorsPage = lazy(() => import('@/pages/admin/InstructorsPage'));
 export const adminRoutes: RouteObject = {
   path: '/administrativo',
   element: (
-    <ProtectedRoute allowedRoles={['admin']}>
-      <RoleLayout role="admin" />
-    </ProtectedRoute>
+    <RoleRoute allow={['ADMIN']}>
+      <RoleLayout />
+    </RoleRoute>
   ),
   children: [
     { index: true, element: <Navigate to="menu" replace /> },

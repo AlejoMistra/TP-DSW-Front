@@ -1,12 +1,14 @@
-import type { AppRole } from '@/config/navigation';
+export type UserRole = 'ADMIN' | 'INSTRUCTOR' | 'MEMBER';
 
-export type BackendRole = 'ADMIN' | 'INSTRUCTOR' | 'MEMBER';
+export type AccountStatus = 'PENDING_ACTIVATION' | 'ACTIVE' | 'SUSPENDED';
+
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
 export interface AuthUser {
   id: number;
   email: string;
-  role: AppRole;
-  accountStatus?: 'PENDING_ACTIVATION' | 'ACTIVE' | 'SUSPENDED';
+  role: UserRole;
+  accountStatus: AccountStatus;
   memberId: number | null;
   instructorId: number | null;
 }
@@ -18,39 +20,24 @@ export interface LoginCredentials {
 
 export interface LoginResponse {
   token: string;
-  user: {
-    id: number;
-    email: string;
-    role: BackendRole | AppRole;
-    accountStatus: 'PENDING_ACTIVATION' | 'ACTIVE' | 'SUSPENDED';
-    memberId: number | null;
-    instructorId: number | null;
-  };
 }
 
 export interface ActivateAccountInput {
   newPassword: string;
 }
+
 export interface ActivateAccountResponse {
   token: string;
-  user: LoginResponse['user'];
   message: string;
 }
 
-export function mapBackendRoleToAppRole(role: string): AppRole {
-  const normalized = role.toLowerCase();
-  if (normalized === 'admin') return 'admin';
-  if (normalized === 'instructor') return 'instructor';
-  return 'member';
-}
-
-export function getDefaultPathForRole(role: AppRole): string {
+export function getDefaultPathForRole(role: UserRole): string {
   switch (role) {
-    case 'admin':
+    case 'ADMIN':
       return '/administrativo/menu';
-    case 'instructor':
+    case 'INSTRUCTOR':
       return '/instructor/inicio';
-    case 'member':
+    case 'MEMBER':
       return '/socio/inicio';
     default:
       return '/';
