@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { AuthProvider } from './AuthContext';
 import { TOKEN_KEY } from './authContextDefinition';
 import { useAuth } from '../hooks/useAuth';
 import { authService } from '../api/authService';
-import type { AuthUser } from '../models/auth';
+import type { ActivateAccountResponse, AuthUser } from '../models/auth';
 
 vi.mock('../api/authService', () => ({
   authService: {
@@ -23,18 +24,53 @@ const mockMember: AuthUser = {
   instructorId: null,
 };
 
+function makeAxiosStatusError(status: number): AxiosError {
+  return new AxiosError(
+    `Request failed with status code ${status}`,
+    'ERR_BAD_RESPONSE',
+    undefined,
+    undefined,
+    {
+      status,
+      statusText: 'Error',
+      headers: new AxiosHeaders(),
+      config: { headers: new AxiosHeaders() },
+      data: {},
+    },
+  );
+}
+
 function AuthConsumer() {
-  const { status, user, isAuthenticated, login, logout } = useAuth();
+  const {
+    status,
+    user,
+    isAuthenticated,
+    sessionError,
+    login,
+    logout,
+    activateAccount,
+    retrySession,
+  } = useAuth();
   return (
     <div>
       <span data-testid="status">{status}</span>
       <span data-testid="authenticated">{String(isAuthenticated)}</span>
       <span data-testid="role">{user?.role ?? 'none'}</span>
+      <span data-testid="sessionError">{sessionError ?? 'none'}</span>
       <button
         type="button"
         onClick={() => void login({ email: 'socio@gym.com', password: 'secret' })}
       >
         login
+      </button>
+      <button
+        type="button"
+        onClick={() => void activateAccount('NewSecurePass123!')}
+      >
+        activate
+      </button>
+      <button type="button" onClick={() => void retrySession()}>
+        retry
       </button>
       <button type="button" onClick={logout}>
         logout
@@ -83,9 +119,9 @@ describe('AuthProvider', () => {
     expect(localStorage.getItem(TOKEN_KEY)).toBe('valid-jwt');
   });
 
-  it('clears token and transitions to unauthenticated when /auth/me fails (401)', async () => {
+  it('clears token and transitions to unauthenticated when /auth/me returns 401', async () => {
     localStorage.setItem(TOKEN_KEY, 'tampered-jwt');
-    vi.mocked(authService.getMe).mockRejectedValue(new Error('401'));
+    vi.mocked(authService.getMe).mockRejectedValue(makeAxiosStatusError(401));
 
     render(
       <AuthProvider>
@@ -98,6 +134,73 @@ describe('AuthProvider', () => {
     });
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
     expect(screen.getByTestId('role')).toHaveTextContent('none');
+    expect(screen.getByTestId('sessionError')).toHaveTextContent('none');
+  });
+
+  it('retains token and exposes retryable sessionError on transient /auth/me failure (e.g. 503)', async () => {
+    localStorage.setItem(TOKEN_KEY, 'still-valid-jwt');
+    vi.mocked(authService.getMe)
+      .mockRejectedValueOnce(makeAxiosStatusError(503))
+      .mockResolvedValueOnce(mockMember);
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated');
+    });
+    expect(localStorage.getItem(TOKEN_KEY)).toBe('still-valid-jwt');
+    expect(screen.getByTestId('role')).toHaveTextContent('none');
+    expect(screen.getByTestId('sessionError')).not.toHaveTextContent('none');
+
+    await act(async () => {
+      screen.getByText('retry').click();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('status')).toHaveTextContent('authenticated');
+    });
+    expect(screen.getByTestId('role')).toHaveTextContent('MEMBER');
+    expect(screen.getByTestId('sessionError')).toHaveTextContent('none');
+  });
+
+  it('ignores in-flight activateAccount resolution if logout occurs before it finishes', async () => {
+    let resolveActivation!: (value: ActivateAccountResponse) => void;
+    vi.mocked(authService.activateAccount).mockImplementation(
+      () =>
+        new Promise<ActivateAccountResponse>((resolve) => {
+          resolveActivation = resolve;
+        }),
+    );
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    await act(async () => {
+      screen.getByText('activate').click();
+    });
+
+    act(() => {
+      screen.getByText('logout').click();
+    });
+
+    await act(async () => {
+      resolveActivation({
+        token: 'late-activated-jwt',
+        user: mockMember,
+        message: 'Cuenta activada',
+      });
+    });
+
+    expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated');
+    expect(screen.getByTestId('role')).toHaveTextContent('none');
+    expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
   });
 
   it('stores only gym_auth_token on login and clears state on logout', async () => {

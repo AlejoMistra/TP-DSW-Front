@@ -7,11 +7,13 @@ export interface AuthContextType {
   user: AuthUser | null;
   token: string | null;
   status: AuthStatus;
+  sessionError: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<AuthUser>;
   logout: () => void;
   activateAccount: (newPassword: string) => Promise<void>;
+  retrySession: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(

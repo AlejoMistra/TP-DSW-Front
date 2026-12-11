@@ -1,9 +1,11 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
+import axios from 'axios';
 import type {
   AuthStatus,
   AuthUser,
@@ -17,6 +19,8 @@ import {
 } from './authContextDefinition';
 
 const LEGACY_USER_KEY = 'gym_auth_user';
+const TRANSIENT_SESSION_ERROR =
+  'No pudimos verificar tu sesión por un problema de conexión. Intentá nuevamente.';
 
 function readStoredToken(): string | null {
   try {
@@ -26,12 +30,53 @@ function readStoredToken(): string | null {
   }
 }
 
+function isAuthRejectionError(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) {
+    return false;
+  }
+  const statusCode = error.response?.status;
+  return statusCode === 401 || statusCode === 403;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(readStoredToken);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>(() =>
     token ? 'loading' : 'unauthenticated',
   );
+  const [sessionError, setSessionError] = useState<string | null>(null);
+
+  // Invalida respuestas en vuelo (activateAccount / hydrateSession / login) si ocurre logout u otra transición
+  const sessionGenerationRef = useRef(0);
+
+  const hydrateSession = useCallback(async (generation: number) => {
+    try {
+      const currentUser = await authService.getMe();
+      if (sessionGenerationRef.current !== generation) return;
+      setUser(currentUser);
+      setSessionError(null);
+      setStatus('authenticated');
+    } catch (error) {
+      if (sessionGenerationRef.current !== generation) return;
+
+      if (isAuthRejectionError(error)) {
+        try {
+          localStorage.removeItem(TOKEN_KEY);
+        } catch {
+          // ignore storage errors
+        }
+        setToken(null);
+        setUser(null);
+        setSessionError(null);
+        setStatus('unauthenticated');
+      } else {
+        // Error transitorio (red / 5xx): conservar token sin otorgar acceso y permitir reintento
+        setUser(null);
+        setSessionError(TRANSIENT_SESSION_ERROR);
+        setStatus('unauthenticated');
+      }
+    }
+  }, []);
 
   useEffect(() => {
     // Limpiar key legada si quedó persistida de versiones anteriores
@@ -46,55 +91,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    let cancelled = false;
-
-    const hydrateSession = async () => {
-      try {
-        const currentUser = await authService.getMe();
-        if (cancelled) return;
-        setUser(currentUser);
-        setStatus('authenticated');
-      } catch {
-        if (cancelled) return;
-        try {
-          localStorage.removeItem(TOKEN_KEY);
-        } catch {
-          // ignore storage errors
-        }
-        setToken(null);
-        setUser(null);
-        setStatus('unauthenticated');
-      }
-    };
-
-    void hydrateSession();
+    const generation = ++sessionGenerationRef.current;
+    void hydrateSession(generation);
 
     return () => {
-      cancelled = true;
+      sessionGenerationRef.current += 1;
     };
-  }, []);
+  }, [hydrateSession]);
+
+  const retrySession = useCallback(async () => {
+    const storedToken = readStoredToken();
+    if (!storedToken) {
+      setToken(null);
+      setUser(null);
+      setSessionError(null);
+      setStatus('unauthenticated');
+      return;
+    }
+
+    const generation = ++sessionGenerationRef.current;
+    setToken(storedToken);
+    setSessionError(null);
+    setStatus('loading');
+    await hydrateSession(generation);
+  }, [hydrateSession]);
 
   const login = useCallback(async (credentials: LoginCredentials): Promise<AuthUser> => {
+    const generation = ++sessionGenerationRef.current;
     const response = await authService.login(credentials);
+
+    if (sessionGenerationRef.current !== generation) {
+      return response.user;
+    }
 
     localStorage.setItem(TOKEN_KEY, response.token);
     setToken(response.token);
     setUser(response.user);
+    setSessionError(null);
     setStatus('authenticated');
 
     return response.user;
   }, []);
 
   const activateAccount = useCallback(async (newPassword: string) => {
+    const generation = sessionGenerationRef.current;
     const response = await authService.activateAccount({ newPassword });
+
+    // Si el usuario cerró sesión mientras la activación estaba en vuelo, descartar la respuesta
+    if (sessionGenerationRef.current !== generation) {
+      return;
+    }
 
     localStorage.setItem(TOKEN_KEY, response.token);
     setToken(response.token);
     setUser(response.user);
+    setSessionError(null);
     setStatus('authenticated');
   }, []);
 
   const logout = useCallback(() => {
+    sessionGenerationRef.current += 1;
     try {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(LEGACY_USER_KEY);
@@ -103,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setToken(null);
     setUser(null);
+    setSessionError(null);
     setStatus('unauthenticated');
   }, []);
 
@@ -110,11 +167,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     token,
     status,
+    sessionError,
     isAuthenticated: status === 'authenticated' && Boolean(token && user),
     isLoading: status === 'loading',
     login,
     logout,
     activateAccount,
+    retrySession,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

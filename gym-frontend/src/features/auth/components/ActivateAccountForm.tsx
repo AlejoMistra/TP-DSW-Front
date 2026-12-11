@@ -113,8 +113,9 @@ export default function ActivateAccountForm() {
         <div className="text-center pt-2">
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={logout}
-            className="text-xs text-muted-foreground hover:underline"
+            className="text-xs text-muted-foreground hover:underline disabled:opacity-50 disabled:pointer-events-none"
           >
             Cerrar sesión e ingresar más tarde
           </button>

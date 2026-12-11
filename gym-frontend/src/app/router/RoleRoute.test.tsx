@@ -34,11 +34,13 @@ function makeAuthState(overrides: Partial<AuthContextType>): AuthContextType {
     user: null,
     token: null,
     status: 'unauthenticated',
+    sessionError: null,
     isAuthenticated: false,
     isLoading: false,
     login: vi.fn(),
     logout: vi.fn(),
     activateAccount: vi.fn(),
+    retrySession: vi.fn(),
     ...overrides,
   };
 }
@@ -57,6 +59,26 @@ describe('RoleRoute', () => {
 
     expect(screen.getByText('Cargando...')).toBeInTheDocument();
     expect(screen.queryByText('Login Page')).not.toBeInTheDocument();
+  });
+
+  it('shows retry UI without granting access when sessionError is set', () => {
+    const retrySession = vi.fn();
+    vi.mocked(useAuth).mockReturnValue(
+      makeAuthState({
+        status: 'unauthenticated',
+        sessionError: 'Error transitorio de red',
+        retrySession,
+      }),
+    );
+
+    renderWithRouter('/administrativo/menu', ['ADMIN']);
+
+    expect(screen.getByText('Error transitorio de red')).toBeInTheDocument();
+    expect(screen.queryByText('Admin Secret')).not.toBeInTheDocument();
+    expect(screen.queryByText('Login Page')).not.toBeInTheDocument();
+
+    screen.getByText('Reintentar').click();
+    expect(retrySession).toHaveBeenCalledTimes(1);
   });
 
   it('redirects to login when unauthenticated', () => {
