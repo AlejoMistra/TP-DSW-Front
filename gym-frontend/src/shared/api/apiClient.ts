@@ -38,11 +38,11 @@ apiClient.interceptors.response.use(
   (error) => {
     if (axios.isAxiosError(error)) {
       const isLoginRequest = error.config?.url?.includes('/api/auth/login');
+      const isMeRequest = error.config?.url?.includes('/api/auth/me');
 
       // 1. Manejo de sesión expirada (401)
-      if (error.response?.status === 401 && !isLoginRequest) {
+      if (error.response?.status === 401 && !isLoginRequest && !isMeRequest) {
         localStorage.removeItem('gym_auth_token');
-        localStorage.removeItem('gym_auth_user');
         toast.error(
           'Tu sesión ha expirado. Por favor inicia sesión nuevamente.',
         );

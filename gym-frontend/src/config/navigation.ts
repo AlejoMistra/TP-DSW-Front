@@ -10,8 +10,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
-
-export type AppRole = 'admin' | 'instructor' | 'member';
+import type { UserRole } from '@/features/auth/models/auth';
 
 export type SidebarLink = {
   to: string;
@@ -20,10 +19,10 @@ export type SidebarLink = {
 };
 
 export const ROLE_NAVIGATION: Record<
-  AppRole,
+  UserRole,
   { title: string; links: SidebarLink[] }
 > = {
-  admin: {
+  ADMIN: {
     title: 'Administrativo',
     links: [
       { to: '/administrativo/menu', label: 'Inicio', icon: House },
@@ -37,7 +36,7 @@ export const ROLE_NAVIGATION: Record<
       { to: '/administrativo/planes', label: 'Planes', icon: CreditCard },
     ],
   },
-  instructor: {
+  INSTRUCTOR: {
     title: 'Instructor',
     links: [
       { to: '/instructor/inicio', label: 'Inicio', icon: House },
@@ -45,7 +44,7 @@ export const ROLE_NAVIGATION: Record<
       { to: '/instructor/ejercicios', label: 'Ejercicios', icon: NotebookPen },
     ],
   },
-  member: {
+  MEMBER: {
     title: 'Socio',
     links: [
       { to: '/socio/inicio', label: 'Inicio', icon: House },
@@ -56,6 +55,6 @@ export const ROLE_NAVIGATION: Record<
   },
 };
 
-export const ADMIN_LINKS = ROLE_NAVIGATION.admin.links;
-export const INSTRUCTOR_LINKS = ROLE_NAVIGATION.instructor.links;
-export const MEMBER_LINKS = ROLE_NAVIGATION.member.links;
+export const ADMIN_LINKS = ROLE_NAVIGATION.ADMIN.links;
+export const INSTRUCTOR_LINKS = ROLE_NAVIGATION.INSTRUCTOR.links;
+export const MEMBER_LINKS = ROLE_NAVIGATION.MEMBER.links;

@@ -2,6 +2,7 @@ import { apiClient } from '@/shared/api/apiClient';
 import type {
   ActivateAccountInput,
   ActivateAccountResponse,
+  AuthUser,
   LoginCredentials,
   LoginResponse,
 } from '../models/auth';
@@ -12,6 +13,10 @@ export const authService = {
       '/api/auth/login',
       credentials,
     );
+    return response.data;
+  },
+  async getMe(): Promise<AuthUser> {
+    const response = await apiClient.get<AuthUser>('/api/auth/me');
     return response.data;
   },
   async activateAccount(

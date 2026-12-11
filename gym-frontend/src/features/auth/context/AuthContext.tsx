@@ -1,106 +1,120 @@
 import {
   useCallback,
+  useEffect,
   useState,
   type ReactNode,
 } from 'react';
 import type {
+  AuthStatus,
   AuthUser,
   LoginCredentials,
 } from '../models/auth';
-import { mapBackendRoleToAppRole } from '../models/auth';
 import { authService } from '../api/authService';
 import {
   AuthContext,
   TOKEN_KEY,
-  USER_KEY,
   type AuthContextType,
 } from './authContextDefinition';
 
+const LEGACY_USER_KEY = 'gym_auth_user';
+
+function readStoredToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem(TOKEN_KEY);
-    } catch {
-      return null;
-    }
-  });
+  const [token, setToken] = useState<string | null>(readStoredToken);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [status, setStatus] = useState<AuthStatus>(() =>
+    token ? 'loading' : 'unauthenticated',
+  );
 
-  const [user, setUser] = useState<AuthUser | null>(() => {
+  useEffect(() => {
+    // Limpiar key legada si quedó persistida de versiones anteriores
     try {
-      const storedUser = localStorage.getItem(USER_KEY);
-      return storedUser ? JSON.parse(storedUser) : null;
+      localStorage.removeItem(LEGACY_USER_KEY);
     } catch {
-      return null;
+      // ignore storage errors
     }
-  });
 
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+    const storedToken = readStoredToken();
+    if (!storedToken) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const hydrateSession = async () => {
+      try {
+        const currentUser = await authService.getMe();
+        if (cancelled) return;
+        setUser(currentUser);
+        setStatus('authenticated');
+      } catch {
+        if (cancelled) return;
+        try {
+          localStorage.removeItem(TOKEN_KEY);
+        } catch {
+          // ignore storage errors
+        }
+        setToken(null);
+        setUser(null);
+        setStatus('unauthenticated');
+      }
+    };
+
+    void hydrateSession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const login = useCallback(async (credentials: LoginCredentials): Promise<AuthUser> => {
-    setIsLoading(true);
-    try {
-      const response = await authService.login(credentials);
+    const response = await authService.login(credentials);
 
-      const authUser: AuthUser = {
-        id: response.user.id,
-        email: response.user.email,
-        role: mapBackendRoleToAppRole(response.user.role),
-        accountStatus: response.user.accountStatus,
-        memberId: response.user.memberId ?? null,
-        instructorId: response.user.instructorId ?? null,
-      };
+    localStorage.setItem(TOKEN_KEY, response.token);
+    setToken(response.token);
+    setUser(response.user);
+    setStatus('authenticated');
 
-      localStorage.setItem(TOKEN_KEY, response.token);
-      localStorage.setItem(USER_KEY, JSON.stringify(authUser));
-
-      setToken(response.token);
-      setUser(authUser);
-
-      return authUser;
-    } finally {
-      setIsLoading(false);
-    }
+    return response.user;
   }, []);
 
   const activateAccount = useCallback(async (newPassword: string) => {
-    setIsLoading(true);
-    try {
-      const response = await authService.activateAccount({ newPassword });
+    const response = await authService.activateAccount({ newPassword });
 
-      const updatedUser: AuthUser = {
-        id: response.user.id,
-        email: response.user.email,
-        role: mapBackendRoleToAppRole(response.user.role),
-        accountStatus: 'ACTIVE',
-        memberId: response.user.memberId ?? null,
-        instructorId: response.user.instructorId ?? null,
-      };
-
-      localStorage.setItem(TOKEN_KEY, response.token);
-      localStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
-
-      setToken(response.token);
-      setUser(updatedUser);
-    } finally {
-      setIsLoading(false);
-    }
+    localStorage.setItem(TOKEN_KEY, response.token);
+    setToken(response.token);
+    setUser(response.user);
+    setStatus('authenticated');
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(LEGACY_USER_KEY);
+    } catch {
+      // ignore storage errors
+    }
     setToken(null);
     setUser(null);
+    setStatus('unauthenticated');
   }, []);
 
   const value: AuthContextType = {
     user,
     token,
-    isAuthenticated: Boolean(token && user),
-    isLoading,
+    status,
+    isAuthenticated: status === 'authenticated' && Boolean(token && user),
+    isLoading: status === 'loading',
     login,
     logout,
-    activateAccount
+    activateAccount,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

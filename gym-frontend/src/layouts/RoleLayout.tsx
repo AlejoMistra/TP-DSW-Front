@@ -6,7 +6,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/shared/components/ui/sidebar"
-import { ROLE_NAVIGATION, type AppRole } from "@/config/navigation"
+import { ROLE_NAVIGATION } from "@/config/navigation"
 import { Bell, Settings, CircleUser, LogOut } from "lucide-react"
 import { ThemeToggle } from "@/shared/components/ThemeToggle"
 import { PageHeaderProvider, usePageHeader } from "@/shared/context/PageHeaderContext"
@@ -21,12 +21,15 @@ import {
 } from "@/shared/components/ui/dropdown-menu"
 import { Button } from "@/shared/components/ui/button"
 
-function RoleLayoutContent({ role }: { role: AppRole }) {
-  const { links, title } = ROLE_NAVIGATION[role]
-  const { title: headerTitle } = usePageHeader()
+function RoleLayoutContent() {
   const { user, logout } = useAuth()
+  const { title: headerTitle } = usePageHeader()
   const navigate = useNavigate()
   const systemName = "MyGymManager"
+
+  if (!user) return null
+
+  const { links, title } = ROLE_NAVIGATION[user.role]
 
   const handleLogout = () => {
     logout()
@@ -94,14 +97,10 @@ function RoleLayoutContent({ role }: { role: AppRole }) {
   )
 }
 
-export default function RoleLayout({
-  role,
-}: {
-  role: AppRole
-}) {
+export default function RoleLayout() {
   return (
     <PageHeaderProvider>
-      <RoleLayoutContent role={role} />
+      <RoleLayoutContent />
     </PageHeaderProvider>
   )
 }

@@ -1,12 +1,12 @@
 import { createContext } from 'react';
-import type { AuthUser, LoginCredentials } from '../models/auth';
+import type { AuthStatus, AuthUser, LoginCredentials } from '../models/auth';
 
 export const TOKEN_KEY = 'gym_auth_token';
-export const USER_KEY = 'gym_auth_user';
 
 export interface AuthContextType {
   user: AuthUser | null;
   token: string | null;
+  status: AuthStatus;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<AuthUser>;

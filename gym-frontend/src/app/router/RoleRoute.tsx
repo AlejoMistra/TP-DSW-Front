@@ -2,27 +2,21 @@ import { Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import type { AppRole } from '@/config/navigation';
+import type { UserRole } from '@/features/auth/models/auth';
 
-interface ProtectedRouteProps {
+interface RoleRouteProps {
   children: ReactNode;
-  allowedRoles: AppRole[];
+  allow: UserRole[];
 }
 
-export default function ProtectedRoute({
-  children,
-  allowedRoles,
-}: ProtectedRouteProps) {
-  const { user, isLoading } = useAuth();
+export default function RoleRoute({ children, allow }: RoleRouteProps) {
+  const { user, status } = useAuth();
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
+  if (status === 'loading') {
+    return <LoadingFallback />;
   }
-  if (!user || !allowedRoles.includes(user.role)) {
+
+  if (status !== 'authenticated' || !user) {
     return <Navigate to="/" replace />;
   }
 
@@ -30,11 +24,13 @@ export default function ProtectedRoute({
     return <Navigate to="/activar-cuenta" replace />;
   }
 
-  // Agregar Suspense aquí
+  if (!allow.includes(user.role)) {
+    return <Navigate to="/forbidden" replace />;
+  }
+
   return <Suspense fallback={<LoadingFallback />}>{children}</Suspense>;
 }
 
-// Componente de fallback mientras carga
 function LoadingFallback() {
   return (
     <div className="flex items-center justify-center min-h-screen bg-background">
